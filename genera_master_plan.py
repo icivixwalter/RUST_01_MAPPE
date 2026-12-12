@@ -497,9 +497,9 @@ def pagina_navigatore():
     for x in sorted(per_file): h.append('<tr><td><code>%s</code></td><td>%s</td></tr>' % (html.escape(x), html.escape(' · '.join(per_file[x]))))
     h.append('</tbody></table>')
     presenti = sorted(p.name for p in (RADICE / 'BAT').iterdir() if p.is_file() and p.suffix.lower() in ('.ps1', '.bat'))
-    usati = {x.split('\\')[-1] for x in per_file} | {'NAVIGATORE.ps1', 'NAVIGATORE_RUST_PROJECT.bat'}
+    usati = {x.split('\\')[-1] for x in per_file} | {'NAVIGATORE.ps1'}
     liberi = [n for n in presenti if n not in usati]
-    h.append('<p class="mut">Ingresso: <code>BAT\\NAVIGATORE_RUST_PROJECT.bat</code> avvia <code>BAT\\NAVIGATORE.ps1</code>. File di <code>BAT</code> che il navigatore <b>non richiama</b> (servizi indiretti, bat originali o ancora da collegare): %s.</p>' % (
+    h.append('<p class="mut">Ingresso unico: <code>NAVIGATORE_RUST.bat</code> (cartella madre) avvia <code>BAT\\NAVIGATORE.ps1</code>. File di <code>BAT</code> che il navigatore <b>non richiama</b> (servizi indiretti, bat originali o ancora da collegare): %s.</p>' % (
         ', '.join('<code>%s</code>' % html.escape(n) for n in liberi) or 'nessuno'))
     h.append('<p class="mut">Gli stessi tasti hanno significati diversi nei diversi menu (per esempio <code>M</code>, <code>S</code>, <code>D</code>, <code>R</code>): vale la tabella del menu in cui ci si trova.</p>')
     return '\n'.join(h)
