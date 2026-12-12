@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>MASTER PLAN - RUST_PROJECT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --z:1; --bg:#f6f7f9; --pan:#fff; --testo:#1f2933; --mut:#6b7785; --linea:#dde1e6; --acc:#CE422B; }
+* { box-sizing: border-box; }
+body { margin:0; font:calc(15px * var(--z))/1.5 "Segoe UI", system-ui, sans-serif; color:var(--testo); background:var(--bg); }
+#app { display:grid; grid-template-columns: min(calc(340px * var(--z)), 50vw) 1fr; height:100vh; }
+#lato { background:var(--pan); border-right:1px solid var(--linea); overflow:auto; padding:12px; }
+#lato h1 { font-size:calc(16px * var(--z)); margin:0 0 2px; letter-spacing:.5px; }
+#zoom { display:flex; align-items:center; gap:4px; margin:0 0 8px; }
+#zoom button { min-width:34px; padding:2px 8px; border:1px solid var(--linea); background:var(--pan); border-radius:6px; cursor:pointer; font:inherit; font-weight:700; }
+#zoom button:hover { background:#eef1f5; }
+#zoomPerc { min-width:52px; font-weight:600; }
+#lato .gen { color:var(--mut); font-size:calc(12px * var(--z)); margin-bottom:10px; }
+#combo { position:relative; margin-bottom:10px; }
+#cerca { width:100%; padding:8px 34px 8px 10px; border:1px solid var(--linea); border-radius:6px; font:inherit; font-size:calc(16px * var(--z)); }
+#comboBtn { position:absolute; right:1px; top:1px; bottom:1px; width:30px; border:none; background:transparent; cursor:pointer; color:var(--mut); font-size:calc(14px * var(--z)); }
+#lista { position:absolute; z-index:10; left:0; right:0; top:100%; margin:2px 0 0; padding:0; list-style:none; background:var(--pan); border:1px solid var(--linea); border-radius:6px; box-shadow:0 6px 18px rgba(0,0,0,.15); max-height:60vh; overflow:auto; }
+#lista li { padding:7px 10px; cursor:pointer; border-bottom:1px solid #f0f2f5; font-size:calc(15px * var(--z)); }
+#lista li.att, #lista li:hover { background:#e3e8ef; }
+#lista small { display:block; color:var(--mut); font-size:calc(13px * var(--z)); }
+#lista .vuoto { color:var(--mut); cursor:default; }
+.filtro { width:100%; max-width:420px; padding:6px 9px; border:1px solid var(--linea); border-radius:6px; font:inherit; }
+.sez { font-size:calc(11px * var(--z)); text-transform:uppercase; letter-spacing:.8px; color:var(--mut); margin:12px 0 4px; }
+.pan a { display:block; padding:3px 8px; color:inherit; text-decoration:none; border-radius:5px; }
+.pan a:hover, .voce:hover { background:#eef1f5; }
+ul.albero, ul.albero ul { list-style:none; margin:0; padding-left:14px; }
+ul.albero { padding-left:0; }
+.voce { display:flex; align-items:center; gap:4px; padding:2px 4px; border-radius:5px; cursor:pointer; }
+.voce.sel, .pan a.sel { background:#e3e8ef; font-weight:600; }
+.freccia { width:14px; text-align:center; color:var(--mut); user-select:none; }
+.pall { width:10px; height:10px; border-radius:3px; flex:none; }
+.voce a { color:inherit; text-decoration:none; flex:1; }
+.voce small { color:var(--mut); }
+#princ { overflow:auto; }
+.banner { padding:14px 22px; color:#fff; }
+.banner h2 { margin:0; font-size:calc(22px * var(--z)); }
+.banner .d { opacity:.92; }
+.banner .st { display:inline-block; margin-left:8px; padding:1px 8px; border-radius:10px; background:rgba(255,255,255,.25); font-size:calc(12px * var(--z)); }
+.mollica { padding:8px 22px 0; font-size:calc(13px * var(--z)); color:var(--mut); }
+.mollica a { color:var(--mut); }
+.tabs { display:flex; gap:2px; padding:10px 22px 0; border-bottom:1px solid var(--linea); flex-wrap:wrap; }
+.tabs a { padding:7px 14px; text-decoration:none; color:var(--mut); border:1px solid transparent; border-bottom:none; border-radius:6px 6px 0 0; }
+.tabs a.on { background:var(--pan); color:var(--testo); border-color:var(--linea); font-weight:600; position:relative; top:1px; }
+.tabs .az { margin-left:auto; }
+.cont { background:var(--pan); padding:18px 28px 60px; min-height:60vh; max-width:1100px; }
+.cont h1,.cont h2,.cont h3 { line-height:1.25; }
+.cont h1 { font-size:calc(22px * var(--z)); border-bottom:1px solid var(--linea); padding-bottom:4px; }
+.cont h2 { font-size:calc(18px * var(--z)); margin-top:26px; }
+table { border-collapse:collapse; margin:10px 0; font-size:calc(14px * var(--z)); }
+th, td { border:1px solid var(--linea); padding:5px 10px; vertical-align:top; text-align:left; }
+th { background:#f1f3f6; }
+code { background:#eef1f5; padding:1px 5px; border-radius:4px; font:calc(13px * var(--z)) Consolas, monospace; }
+pre { background:#1e2530; color:#e6e9ee; padding:12px 14px; border-radius:6px; overflow:auto; }
+pre code { background:none; color:inherit; padding:0; }
+blockquote { margin:8px 0; padding:4px 12px; border-left:3px solid var(--linea); color:var(--mut); }
+.mut { color:var(--mut); } .perc { font:calc(13px * var(--z)) Consolas, monospace; color:#0b7285; }
+.rif { border-bottom:1px dotted var(--mut); cursor:help; }
+.btn { border:1px solid var(--linea); background:var(--pan); border-radius:6px; padding:5px 12px; cursor:pointer; font:inherit; }
+@media print { #lato, .tabs, .mollica { display:none; } #app { display:block; height:auto; } .cont { max-width:none; padding:0; } .banner { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="lato">
+    <h1><a href="#" style="color:inherit;text-decoration:none" id="tit">MASTER PLAN</a></h1>
+    <div class="gen" id="gen"></div>
+    <div id="zoom" title="Grandezza dei caratteri (si ricorda alla prossima apertura)">
+      <button id="zoomMeno" type="button" title="Diminuisci">&minus;</button>
+      <button id="zoomPerc" type="button" title="Torna al 100%">100%</button>
+      <button id="zoomPiu" type="button" title="Aumenta">+</button>
+    </div>
+    <div id="combo">
+      <input id="cerca" type="text" placeholder="Cerca: 01, regole, claude...  ( / )" title="Scrivi per filtrare. Doppio clic: apre tutti i menu; doppio clic di nuovo: li chiude tutti." autocomplete="off" aria-label="Cerca nel master plan">
+      <button id="comboBtn" type="button" title="Elenco dei menu">&#9662;</button>
+      <ul id="lista" hidden></ul>
+    </div>
+    <ul class="albero" id="albero"></ul>
+  </nav>
+  <main id="princ"></main>
+</div>
+<script id="dati-json">
+const D = __DATI__;
+</script>
+<script>
+(function () {
+  var byId = {}, padre = {};
+  D.nodi.forEach(function (n) { n.tipo = 'livello'; byId[n.id] = n; });
+  var servId = ['_servizi'];
+  var serv = D.servizi || [];
+  if (serv.length) {
+    byId['_servizi'] = { id: '_servizi', t: 'SERVIZI', d: 'TODO, DONE, CLAUDE, README e indici', c: '#37474f', tipo: 'gruppo', f: serv.map(function (s) { return s.id; }), docs: [], stato: '' };
+    serv.forEach(function (s) { byId[s.id] = { id: s.id, t: s.t, d: s.d, c: '#37474f', tipo: 'servizio', f: [], pagina: s.pagina, docs: [] }; });
+  }
+  Object.keys(byId).forEach(function (k) { byId[k].f.forEach(function (f) { padre[f] = k; }); });
+  var aperti = {}, primaVolta = true, tuttiAperti = false;
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function chiaro(hex) { var r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16); return (0.299 * r + 0.587 * g + 0.114 * b) > 170; }
+  function href(id, tab) { return '#' + id + (tab ? '@' + tab : ''); }
+  function corrente() {
+    var h = decodeURIComponent(location.hash.replace(/^#/, ''));
+    var i = h.indexOf('@');
+    var id = i < 0 ? h : h.slice(0, i), tab = i < 0 ? 'SCHEDA' : h.slice(i + 1);
+    if (id && !byId[id]) id = '';
+    return { id: id, tab: tab };
+  }
+  function ramo(id, sel) {
+    var n = byId[id], ha = n.f.length > 0, ap = !!aperti[id];
+    var h = '<li><div class="voce' + (id === sel ? ' sel' : '') + '" data-id="' + esc(id) + '">';
+    h += '<span class="freccia" data-t="' + esc(id) + '">' + (ha ? (ap ? '▾' : '▸') : '') + '</span>';
+    h += '<span class="pall" style="background:' + n.c + '"></span><a href="#' + id + '">' + esc(n.t) + ' <small>' + esc(n.d) + '</small></a></div>';
+    if (ha && ap) h += '<ul>' + n.f.map(function (f) { return ramo(f, sel); }).join('') + '</ul>';
+    return h + '</li>';
+  }
+  function disegnaLato(sel) { document.getElementById('albero').innerHTML = D.menu.map(function (m) { return ramo(m, sel); }).join(''); }
+  function mollica(id) {
+    var cat = [], x = id; while (x) { cat.unshift(x); x = padre[x]; }
+    return cat.map(function (c) { return '<a href="#' + c + '">' + esc(byId[c].t) + '</a>'; }).join(' &rsaquo; ');
+  }
+  function banner(n) {
+    var fg = chiaro(n.c) ? '#1f2933' : '#fff';
+    return '<div class="banner" style="background:' + n.c + ';color:' + fg + '"><h2>' + esc(n.t) + (n.stato ? '<span class="st">' + esc(n.stato) + '</span>' : '') + '</h2><div class="d">' + esc(n.d) + '</div></div>';
+  }
+  function disegna() {
+    var c = corrente(), main = document.getElementById('princ');
+    if (c.id && !primaVolta) { var x = c.id; while (padre[x]) { x = padre[x]; aperti[x] = true; } }
+    primaVolta = false;
+    disegnaLato(c.id);
+    var el = document.querySelector('#albero .voce.sel'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+    if (!c.id) {
+      main.innerHTML = '<div class="banner" style="background:#CE422B;color:#fff"><h2>' + esc(D.titolo) + '</h2><div class="d">generato il ' + esc(D.generato) + '</div></div><div class="cont">' + D.home + '</div>';
+      document.title = D.titolo; return;
+    }
+    var n = byId[c.id];
+    document.title = n.t + ' - ' + D.titolo;
+    if (n.tipo === 'servizio') { main.innerHTML = banner(n) + '<div class="mollica">' + mollica(n.id) + '</div><div class="cont">' + n.pagina + '</div>'; main.scrollTop = 0; return; }
+    if (n.tipo === 'gruppo') {
+      var l = '<p>Servizi generali del progetto.</p><table><tbody>' + n.f.map(function (f) { return '<tr><td><a href="#' + f + '">' + esc(byId[f].t) + '</a></td><td>' + esc(byId[f].d) + '</td></tr>'; }).join('') + '</tbody></table>';
+      main.innerHTML = banner(n) + '<div class="cont">' + l + '</div>'; main.scrollTop = 0; return;
+    }
+    var schede = [['SCHEDA', n.s]].concat(n.docs);
+    var tab = schede.some(function (s) { return s[0] === c.tab; }) ? c.tab : 'SCHEDA';
+    var h = banner(n) + '<div class="mollica">' + mollica(n.id) + '</div><div class="tabs">';
+    schede.forEach(function (s) { h += '<a href="' + href(n.id, s[0]) + '" class="' + (s[0] === tab ? 'on' : '') + '">' + esc(s[0]) + '</a>'; });
+    h += '<span class="az"><button class="btn" onclick="window.print()">Stampa</button></span></div>';
+    main.innerHTML = h + '<div class="cont">' + schede.filter(function (s) { return s[0] === tab; })[0][1] + '</div>'; main.scrollTop = 0;
+  }
+
+  // ------------------------------------------------------- casella combinata con filtro per parte di parola
+  var inp = document.getElementById('cerca'), lista = document.getElementById('lista'), att = -1, risultati = [];
+  var indice = (D.indice || []).map(function (e) { e.parti = e.p.split(' '); return e; });
+  function punti(e, toks) {
+    var tot = e.w;
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i], p = 0;
+      if (e.parti.indexOf(t) >= 0) p = 50;
+      else if (e.parti.some(function (w) { return w.indexOf(t) === 0; })) p = 30;
+      else if (e.p.indexOf(t) >= 0) p = 10;
+      else return -1;
+      tot += p;
+    }
+    return tot;
+  }
+  function cerca(q) {
+    var toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!toks.length) {
+      return D.menu.map(function (m) { var n = byId[m]; return { id: m, tab: '', l: n.t, d: n.d }; });
+    }
+    var vis = {}, out = [];
+    indice.forEach(function (e) { var s = punti(e, toks); if (s >= 0) out.push({ e: e, s: s }); });
+    out.sort(function (a, b) { return b.s - a.s || a.e.l.length - b.e.l.length; });
+    var ris = [];
+    out.forEach(function (o) {
+      var k = o.e.id + '@' + o.e.tab; if (vis[k]) return; vis[k] = 1;
+      ris.push({ id: o.e.id, tab: o.e.tab, l: o.e.l, d: o.e.n || '' });
+    });
+    return ris.slice(0, 14);
+  }
+  function mostraLista(q) {
+    risultati = cerca(q); att = risultati.length ? 0 : -1;
+    lista.innerHTML = risultati.length ? risultati.map(function (r, i) {
+      return '<li data-i="' + i + '" class="' + (i === att ? 'att' : '') + '">' + esc(r.l) + (r.d ? '<small>' + esc(r.d) + '</small>' : '') + '</li>';
+    }).join('') : '<li class="vuoto">Nessun risultato</li>';
+    lista.hidden = false;
+  }
+  function chiudiLista() { lista.hidden = true; }
+  function vai(r) {
+    chiudiLista(); inp.value = r.l;
+    var nuovo = href(r.id, r.tab);
+    if (location.hash === nuovo) disegna(); else location.hash = nuovo;
+  }
+  function evidenzia() {
+    var li = lista.querySelectorAll('li'); for (var i = 0; i < li.length; i++) li[i].className = (i === att ? 'att' : '');
+    if (li[att] && li[att].scrollIntoView) li[att].scrollIntoView({ block: 'nearest' });
+  }
+  inp.addEventListener('input', function () { mostraLista(inp.value); });
+  inp.addEventListener('dblclick', function (e) {
+    tuttiAperti = !tuttiAperti; aperti = {};
+    if (tuttiAperti) Object.keys(byId).forEach(function (k) { if (byId[k].f.length) aperti[k] = true; });
+    inp.value = ''; chiudiLista(); inp.blur();
+    disegnaLato(corrente().id);
+    if (tuttiAperti) { var el = document.querySelector('#albero .voce.sel'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
+    else document.getElementById('lato').scrollTop = 0;
+    e.preventDefault();
+  });
+  inp.addEventListener('focus', function () { inp.select(); });
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { if (lista.hidden) mostraLista(inp.value); else if (risultati.length) { att = (att + 1) % risultati.length; evidenzia(); } e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { if (risultati.length) { att = (att - 1 + risultati.length) % risultati.length; evidenzia(); } e.preventDefault(); }
+    else if (e.key === 'Enter') { if (!lista.hidden && risultati[att]) vai(risultati[att]); e.preventDefault(); }
+    else if (e.key === 'Escape') { chiudiLista(); inp.value = ''; inp.blur(); }
+  });
+  document.getElementById('comboBtn').addEventListener('click', function () { if (lista.hidden) { inp.value = ''; mostraLista(''); inp.focus(); } else chiudiLista(); });
+  lista.addEventListener('mousedown', function (e) { var li = e.target.closest ? e.target.closest('li[data-i]') : null; if (li) { vai(risultati[+li.getAttribute('data-i')]); e.preventDefault(); } });
+  document.addEventListener('click', function (e) { if (!document.getElementById('combo').contains(e.target)) chiudiLista(); });
+  document.addEventListener('keydown', function (e) { if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); inp.focus(); } });
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'filtro-rif') {
+      var q = e.target.value.toLowerCase(), righe = document.querySelectorAll('#tab-rif tbody tr');
+      for (var i = 0; i < righe.length; i++) righe[i].style.display = righe[i].textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+    }
+  });
+
+  // ------------------------------------------------------- grandezza dei caratteri in % (pulsanti - e +, memorizzata nel browser)
+  var zoom = 100;
+  try { zoom = parseInt(localStorage.getItem('mp_zoom'), 10) || 100; } catch (e) { }
+  function applicaZoom(v) {
+    zoom = Math.max(50, Math.min(200, v));
+    document.documentElement.style.setProperty('--z', zoom / 100);
+    document.getElementById('zoomPerc').textContent = zoom + '%';
+    try { localStorage.setItem('mp_zoom', String(zoom)); } catch (e) { }
+  }
+  document.getElementById('zoomMeno').addEventListener('click', function () { applicaZoom(zoom - 10); });
+  document.getElementById('zoomPiu').addEventListener('click', function () { applicaZoom(zoom + 10); });
+  document.getElementById('zoomPerc').addEventListener('click', function () { applicaZoom(100); });
+  applicaZoom(zoom);
+
+  document.getElementById('gen').textContent = 'generato il ' + D.generato + ' - non modificare a mano';
+  document.getElementById('albero').addEventListener('click', function (e) {
+    var t = e.target.getAttribute && e.target.getAttribute('data-t');
+    if (t) { aperti[t] = !aperti[t]; disegna(); e.preventDefault(); }
+  });
+  window.addEventListener('hashchange', disegna);
+  disegna();
+})();
+</script>
+</body>
+</html>

@@ -8,3 +8,6 @@
 target/
 LOG/
 # <<< REPOSITORY FIGLIE E FILE DI SERVIZIO <<<
+
+# il modello e' un sorgente (lo usa genera_master_plan.py): va su git anche se il nome somiglia alle pagine generate
+!master_plan_modello.html
