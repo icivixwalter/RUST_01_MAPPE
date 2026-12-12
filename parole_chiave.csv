@@ -14,9 +14,14 @@ dipendenze;97_REGOLE@DIPENDENZE;dipendenze R1-R9
 access;97_REGOLE@ACCESS;oggetti Access
 rust;97_REGOLE@RUST;codice Rust
 processo;97_REGOLE@PROCESSO;git, salvataggi, log, navigatore, consegna
-git;97_REGOLE@PROCESSO;git
-salvataggio;97_REGOLE@PROCESSO;salvataggi locali
-salvataggi;97_REGOLE@PROCESSO;salvataggi locali
+git;_s_git;git, repository, hash e salvataggi
+repository;_s_git;repository RUST_ su GitHub e stato
+github;_s_git;repository RUST_ su GitHub e stato
+commit;_s_git;commit e push collettivi o parziali
+push;_s_git;commit e push collettivi o parziali
+hash;_s_git;file hash di controllo tra PC
+salvataggio;_s_git;salvataggi locali
+salvataggi;_s_git;salvataggi locali
 navigatore;_s_navigatore;specifiche dei menu del navigatore (tasti e azioni)
 menu;_s_navigatore;menu e tasti del navigatore
 tasti;_s_navigatore;tasti del navigatore

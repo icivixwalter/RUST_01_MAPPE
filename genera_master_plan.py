@@ -257,13 +257,48 @@ def indice_done():
     return '\n'.join(h)
 
 def pannello_catalogo():
-    h = ['<p>Fonte: <code>03_CODICI\\CODICI.csv</code>. Identità = (livello, codice).</p><table><thead><tr><th>Codice</th><th>Liv.</th><th>Padre</th><th>Nome</th><th>Cartella</th><th>Crate</th><th>Stato</th></tr></thead><tbody>']
+    h = ['<p>Fonte: <code>03_CODICI\\CODICI.csv</code>. Identità = (livello, codice).</p><table><thead><tr><th>Codice</th><th>Liv.</th><th>Padre</th><th>Nome</th><th>Cartella</th><th>Crate</th><th>Repository GitHub</th><th>Stato</th></tr></thead><tbody>']
     for r in righe_cat:
         cid = r['Cartella'].replace('\\', '/')
         link = ('<a href="#%s">%s</a>' % (cid, r['Codice'])) if cid in byid else r['Codice'] + ' <span class="mut">(cartella da creare)</span>'
-        h.append('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><code>%s</code></td><td><code>%s</code></td><td>%s</td></tr>' % (
-            link, r['Livello'], r['IdPadre'] or '-', html.escape(r['NomeEsteso']), html.escape(r['Cartella']), r['Crate'], r['Stato']))
+        h.append('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><code>%s</code></td><td><code>%s</code></td><td><code>RUST_%s_%s</code></td><td>%s</td></tr>' % (
+            link, r['Livello'], r['IdPadre'] or '-', html.escape(r['NomeEsteso']), html.escape(r['Cartella']), r['Crate'], r['Livello'], r['Codice'], r['Stato']))
     return '\n'.join(h + ['</tbody></table>'])
+
+SERVIZI_REPO = ['01_MASTER_PLAN', '03_CODICI', '95_HASH']   # repository di servizio fuori dal catalogo (PROCESSO.md, sezione Git)
+
+def origin_di(cartella):
+    # indirizzo di origin letto da .git/config della cartella (sola lettura); '' se non c'e' la repository o il remote
+    cfg = RADICE / cartella / '.git' / 'config' if cartella else RADICE / '.git' / 'config'
+    if not cfg.exists(): return None
+    m = re.search(r'\[remote "origin"\][^\[]*?url\s*=\s*(\S+)', cfg.read_text(encoding='utf-8', errors='replace'))
+    return m.group(1) if m else ''
+
+def pagina_git():
+    # regole di git, file hash e salvataggi (scritte una sola volta in PROCESSO.md) + tabella delle repository con lo stato locale
+    proc = leggi(RADICE / '97_REGOLE' / 'PROCESSO.md')
+    righe = [('RUST_PROJECT', 'radice', '.', '.')]
+    righe += [('RUST_' + c, 'servizio', c, c) for c in SERVIZI_REPO if (RADICE / c).exists()]
+    for r in righe_cat:
+        righe.append(('RUST_%s_%s' % (r['Livello'], r['Codice']), 'macro' if not r['IdPadre'] else 'micro', r['Cartella'].replace('\\', '/'), r['Cartella'].replace('\\', '/')))
+    t = ['<p>Una repository per ogni macro e micro, piu\' la radice e i servizi. Tutte si chiamano <code>RUST_...</code> (regola del prefisso). Lo stato qui sotto e\' letto dal disco quando si genera il master plan (<code>.git</code> presente, <code>origin</code> impostato), non dice se il push e\' stato fatto.</p>',
+         '<table><thead><tr><th>Repository</th><th>Tipo</th><th>Cartella</th><th>Repository locale</th><th>origin</th></tr></thead><tbody>']
+    n_loc = 0
+    for nome, tipo, cart, rel in righe:
+        o = origin_di('' if rel == '.' else rel)
+        if o is None: loc, org = '<span class="mut">no (cartella da creare o senza git)</span>', '-'
+        else:
+            n_loc += 1; loc = 'si'; org = ('<code>%s</code>' % html.escape(o)) if o else '<span class="mut">non impostato</span>'
+        t.append('<tr><td><code>%s</code></td><td>%s</td><td><code>%s</code></td><td>%s</td><td>%s</td></tr>' % (nome, tipo, html.escape(rel), loc, org))
+    t.append('</tbody></table>')
+    t.append('<p>Repository con <code>.git</code> locale: <b>%d</b> su %d.</p>' % (n_loc, len(righe)))
+    corpo = ''.join(t)
+    for titolo in ('Git', 'File hash di controllo', 'Salvataggi locali'):
+        sez = sezione(proc, titolo) or ''
+        if not sez:
+            m = re.search(r'^## %s[^\n]*\n(.*?)(?=^## |\Z)' % re.escape(titolo), proc, re.S | re.M); sez = m.group(1) if m else ''
+        corpo += '<h3>%s</h3>' % html.escape(titolo) + md(sez)
+    return corpo
 
 def tabella_menu(ids, prof=0):
     h = []
@@ -480,6 +515,7 @@ servizio_da_file('_s_todo', 'TODO', 'attività e idee da finire', 'TODO.md')
 servizio_da_file('_s_done', 'DONE', 'cosa è stato fatto', 'DONE.md')
 servizi.append(('_s_claude', 'CLAUDE', 'regole di programmazione e tabella dei menu', pagina_claude()))
 servizi.append(('_s_navigatore', 'NAVIGATORE', 'specifiche dei menu del navigatore (tasti, azioni, condizioni)', pagina_navigatore()))
+servizi.append(('_s_git', 'GIT E REPOSITORY', 'repository RUST_..., commit e push collettivi o parziali, file hash, salvataggi', pagina_git()))
 servizio_da_file('_s_readme', 'README_RUST_PROJECT', 'il README generale', 'README_RUST_PROJECT.MD')
 servizio_da_file('_s_piano', 'PIANO', 'piano di progetto e decisioni', 'PIANO_PROGETTO_RUST.md')
 servizi.append(('_s_itodo', 'INDICE TODO', 'attività di tutti i livelli', indice_todo()))
