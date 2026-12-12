@@ -1,0 +1,42 @@
+Parola;Destinazione;Nota
+claude;_s_claude;regole di programmazione e tabella dei menu
+regole;_s_claude;regole generali
+regole;97_REGOLE;regole in dettaglio
+todo;_s_todo;attivita e idee da finire
+done;_s_done;cosa e' stato fatto
+readme;_s_readme;README generale
+piano;_s_piano;piano e decisioni
+catalogo;_s_catalogo;tutti i progetti e i micro
+codici;03_CODICI;catalogo dei codici
+riferimenti;_s_rif;tabella di riferimento
+nomi;97_REGOLE@NOMI;nomi e codici
+dipendenze;97_REGOLE@DIPENDENZE;dipendenze R1-R9
+access;97_REGOLE@ACCESS;oggetti Access
+rust;97_REGOLE@RUST;codice Rust
+processo;97_REGOLE@PROCESSO;git, salvataggi, log, navigatore, consegna
+git;97_REGOLE@PROCESSO;git
+salvataggio;97_REGOLE@PROCESSO;salvataggi locali
+salvataggi;97_REGOLE@PROCESSO;salvataggi locali
+navigatore;_s_navigatore;specifiche dei menu del navigatore (tasti e azioni)
+menu;_s_navigatore;menu e tasti del navigatore
+tasti;_s_navigatore;tasti del navigatore
+navigatore;97_REGOLE@PROCESSO;navigatore a frecce
+profili;97_REGOLE@PROCESSO;profili di Windows Terminal
+consegna;97_REGOLE@PROCESSO;master di consegna
+master;99_MASTER;master finale
+base;02_BASE;librerie comuni
+condominio;05_COND;condominio multigestione
+auto;04_CASA/04_AUTO;spese automobili
+assicurazione;04_CASA/04_AUTO/04_ASSI;assicurazioni auto
+bollo;04_CASA/04_AUTO/04_BOLL;bolli auto
+libretto;04_CASA/04_AUTO/04_LIBR;libretti auto
+imu;04_CASA/04_IMUU;IMU
+tari;04_CASA/04_TARI;TARI
+lavori pubblici;06_LLPP;lavori pubblici
+presenze;07_PRES;presenze in ufficio
+lotto;08_LOTT;lotto
+librerie;96_LIB;librerie di servizio
+lib;96_LIB;librerie di servizio
+dll;96_LIB;librerie e DLL esterne
+sqlite;_s_sqlite;database SQLite dei micro
+database;_s_sqlite;database SQLite dei micro
