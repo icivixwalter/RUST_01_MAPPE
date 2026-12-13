@@ -45,3 +45,20 @@ lib;96_LIB;librerie di servizio
 dll;96_LIB;librerie e DLL esterne
 sqlite;_s_sqlite;database SQLite dei micro
 database;_s_sqlite;database SQLite dei micro
+egui;_s_egui;libreria egui_custom dei componenti grafici
+componenti;_s_egui;componenti grafici egui_custom
+interfaccia;_s_egui;interfaccia grafica (decisione D6)
+clippy;_s_clippy;a cosa serve clippy, il controllore del codice Rust
+collaudo;_s_clippy;fmt, clippy e test: chi controlla cosa
+programmazione;_s_regole;panoramica delle regole di programmazione
+riassunto;_s_regole;regole in breve: argomenti e sintesi
+panoramica;_s_regole@~panoramica-del-progetto;tutte le cartelle del progetto e tutte le regole
+regole;_s_regole;regole in breve
+cartelle;_s_regole@~panoramica-del-progetto;panoramica di tutte le cartelle del progetto
+struttura;_s_regole@~panoramica-del-progetto;livelli, micro e cartelle libere
+codice;_s_codice;documentazione del codice Rust: crate, file, funzioni
+libreria;_s_codice;documentazione del codice Rust
+help;_s_codice;spiegazione del codice Rust
+funzioni;_s_codice;funzioni e strutture del codice Rust
+spiegazione;_s_codice;spiegazione del codice dai commenti ///
+documentazione;_s_codice;documentazione del codice Rust

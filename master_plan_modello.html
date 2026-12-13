@@ -103,20 +103,28 @@ const D = __DATI__;
   function href(id, tab) { return '#' + id + (tab ? '@' + tab : ''); }
   function corrente() {
     var h = decodeURIComponent(location.hash.replace(/^#/, ''));
+    var k = h.indexOf('~'), sez = k < 0 ? '' : h.slice(k + 1);   // #menu@scheda~sezione: sezione = titolo da raggiungere
+    if (k >= 0) h = h.slice(0, k);
     var i = h.indexOf('@');
     var id = i < 0 ? h : h.slice(0, i), tab = i < 0 ? 'SCHEDA' : h.slice(i + 1);
     if (id && !byId[id]) id = '';
-    return { id: id, tab: tab };
+    return { id: id, tab: tab || 'SCHEDA', sez: sez };
   }
   function ramo(id, sel) {
     var n = byId[id], ha = n.f.length > 0, ap = !!aperti[id];
-    var h = '<li><div class="voce' + (id === sel ? ' sel' : '') + '" data-id="' + esc(id) + '">';
+    // evidenziata se e' la pagina aperta, oppure se e' chiusa e la pagina aperta sta dentro (cosi' si vede sempre dove si e')
+    var dentro = false; if (!ap && sel) { var x = padre[sel]; while (x) { if (x === id) { dentro = true; break; } x = padre[x]; } }
+    var h = '<li><div class="voce' + (id === sel || dentro ? ' sel' : '') + '" data-id="' + esc(id) + '">';
     h += '<span class="freccia" data-t="' + esc(id) + '">' + (ha ? (ap ? '▾' : '▸') : '') + '</span>';
     h += '<span class="pall" style="background:' + n.c + '"></span><a href="#' + id + '">' + esc(n.t) + ' <small>' + esc(n.d) + '</small></a></div>';
     if (ha && ap) h += '<ul>' + n.f.map(function (f) { return ramo(f, sel); }).join('') + '</ul>';
     return h + '</li>';
   }
-  function disegnaLato(sel) { document.getElementById('albero').innerHTML = D.menu.map(function (m) { return ramo(m, sel); }).join(''); }
+  function voceHome(sel) {   // prima voce dell'albero: la pagina iniziale (principi e indice), evidenziata quando e' aperta
+    return '<li><div class="voce' + (sel ? '' : ' sel') + '"><span class="freccia"></span><span class="pall" style="background:#CE422B"></span>' +
+      '<a href="#">HOME <small>pagina iniziale: principi e indice dei menu</small></a></div></li>';
+  }
+  function disegnaLato(sel) { document.getElementById('albero').innerHTML = voceHome(sel) + D.menu.map(function (m) { return ramo(m, sel); }).join(''); }
   function mollica(id) {
     var cat = [], x = id; while (x) { cat.unshift(x); x = padre[x]; }
     return cat.map(function (c) { return '<a href="#' + c + '">' + esc(byId[c].t) + '</a>'; }).join(' &rsaquo; ');
@@ -126,6 +134,14 @@ const D = __DATI__;
     return '<div class="banner" style="background:' + n.c + ';color:' + fg + '"><h2>' + esc(n.t) + (n.stato ? '<span class="st">' + esc(n.stato) + '</span>' : '') + '</h2><div class="d">' + esc(n.d) + '</div></div>';
   }
   function disegna() {
+    disegnaPagina();
+    var s = corrente().sez, t = s && document.getElementById('h-' + s);
+    if (t && t.scrollIntoView) {   // scorre fino al titolo della sezione e lo evidenzia per un momento
+      t.scrollIntoView({ block: 'start' });
+      t.style.background = '#fff3b0'; setTimeout(function () { t.style.background = ''; }, 1800);
+    }
+  }
+  function disegnaPagina() {
     var c = corrente(), main = document.getElementById('princ');
     if (c.id && !primaVolta) { var x = c.id; while (padre[x]) { x = padre[x]; aperti[x] = true; } }
     primaVolta = false;
