@@ -186,7 +186,7 @@ def sottocartelle(dirp, rel):
     if rel == '':
         return sorted(d for d in dirp.iterdir() if d.is_dir() and re.match(r'^\d\d_', d.name) and d.name not in ESCLUSE_TOP and d.name not in NASCOSTE)
     if re.match(r'^\d\d_', rel.split('/')[0]):
-        return sorted(d for d in dirp.iterdir() if d.is_dir() and re.match(r'^\d\d_[A-Z0-9]{4}$', d.name) and d.name not in NASCOSTE)
+        return sorted(d for d in dirp.iterdir() if d.is_dir() and re.match(r'^\d\d_[A-Z0-9]{3,4}$', d.name) and d.name not in NASCOSTE)
     return []
 
 def titoli(dirp, rel):
