@@ -258,9 +258,15 @@ def indice_done():
     for rif, titolo, d in elenco:
         f = d / 'DONE.md'
         if not f.exists(): continue
-        voci = [x for x in leggi(f).split('\n') if x.startswith('## ') or re.match(r'^- \d{4}-', x)][:6]
+        righe = leggi(f).replace('\r\n', '\n').split('\n')
+        # DONE per argomento (radice): le voci sono i titoli con la data, le piu' nuove per prime in tutto il file
+        datate = [(m.group(1), x) for x in righe for m in [re.match(r'^#{2,3} .*\((\d{4}-\d{2}-\d{2})\)', x)] if m]
+        if any(x.startswith('### ') for _d, x in datate):
+            voci = [x for _d, x in sorted(datate, key=lambda d: d[0], reverse=True)][:6]
+        else:
+            voci = [x for x in righe if x.startswith('## ') or re.match(r'^- \d{4}-', x)][:6]
         if voci:
-            h.append('<h3><a href="#%s">%s</a></h3><ul>%s</ul>' % (rif, html.escape(titolo), ''.join('<li>%s</li>' % inline(re.sub(r'^(## |- )', '', v)) for v in voci)))
+            h.append('<h3><a href="#%s">%s</a></h3><ul>%s</ul>' % (rif, html.escape(titolo), ''.join('<li>%s</li>' % inline(re.sub(r'^(#{2,3} |- )', '', v)) for v in voci)))
     return '\n'.join(h)
 
 def pannello_catalogo():
@@ -597,16 +603,57 @@ def fonti_regole():
         out.append((f.stem.upper(), f, '#97_REGOLE@' + f.stem.upper()))
     return out
 
-def attivita_regole():
-    """Dalla tabella 'Dove si trova la regola' di CLAUDE.md: nome del file di regole -> 'Se devi...'."""
-    s = sezione_md('CLAUDE.md', 'Dove si trova la regola')
-    att = {}
+def righe_indice_argomenti():
+    """[(argomento, se devi, regola, codice)] dalla tabella 'Indice per argomento' di CLAUDE.md (scritta solo lì)."""
+    s = sezione_md('CLAUDE.md', 'Indice per argomento')
+    out = []
     for r in (s[1].split('\n') if s else []):
+        if not r.strip().startswith('|'): continue
         c = [x.strip() for x in r.strip().strip('|').split('|')]
-        if len(c) < 2 or c[0].startswith('---') or c[0] == 'Se devi...': continue
-        for nome in re.findall(r'97_REGOLE\\+(\w+)\.md', c[1]):
-            att.setdefault(nome.upper(), []).append(c[0])
+        if len(c) < 4 or c[0].startswith('---') or c[0] == 'Argomento': continue
+        out.append(tuple(c[:4]))
+    return out
+
+def attivita_regole():
+    """Dalla tabella 'Indice per argomento' di CLAUDE.md: nome del file di regole -> 'Se devi...'."""
+    att = {}
+    for _arg, se_devi, regola, _cod in righe_indice_argomenti():
+        for nome in re.findall(r'97_REGOLE\\+(\w+)\.md', regola):
+            att.setdefault(nome.upper(), []).append(se_devi)
     return att
+
+def pagina_indice_argomenti():
+    """Pagina INDICE PER ARGOMENTO: la tabella di CLAUDE.md con, per ogni argomento, i collegamenti alle sezioni di DONE e TODO
+    della radice (stesso nome), il numero di voci e la data dell'ultima voce fatta. Nessun testo copiato: si legge tutto dai .md."""
+    s = sezione_md('CLAUDE.md', 'Indice per argomento')
+    if not s: return '<p class="mut">Sezione "Indice per argomento" di CLAUDE.md non trovata.</p>'
+    done = leggi(RADICE / 'DONE.md').replace('\r\n', '\n') if (RADICE / 'DONE.md').exists() else ''
+    todo = leggi(RADICE / 'TODO.md').replace('\r\n', '\n') if (RADICE / 'TODO.md').exists() else ''
+    def blocco(testo, livello, titolo):
+        # corpo della sezione '<livello> titolo' fino alla sezione seguente dello stesso livello o di uno superiore
+        m = re.search(r'(?ms)^%s %s[ \t]*\n(.*?)(?=^#{1,%d} |\Z)' % (livello, re.escape(titolo), len(livello)), testo)
+        return m.group(1) if m else None
+    testo_intro = '\n'.join(r for r in s[1].split('\n') if not r.strip().startswith('|'))
+    h = [md(testo_intro),
+         '<table><thead><tr><th>Argomento</th><th>Se devi...</th><th>Regola</th><th>Codice principale</th><th>DONE</th><th>TODO</th></tr></thead><tbody>']
+    for arg, se_devi, regola, cod in righe_indice_argomenti():
+        b = blocco(done, '##', arg)
+        if b is None:
+            avviso('DONE.md: manca la sezione "## %s" (argomento di CLAUDE.md)' % arg); cd = '<span class="mut">manca</span>'
+        else:
+            date = re.findall(r'^### .*\((\d{4}-\d{2}-\d{2})\)', b, re.M)
+            cd = '<a href="#_s_done~%s">%d voci</a>%s' % (slug(arg), len(re.findall(r'^### ', b, re.M)), (' <span class="mut">ultima ' + max(date) + '</span>') if date else '')
+        t = blocco(todo, '###', arg)
+        att = len(re.findall(r'^- \*\*\[%s\]' % re.escape(arg), todo, re.M))
+        if t is None:
+            avviso('TODO.md: manca la sezione "### %s" (argomento di CLAUDE.md)' % arg); ct = '<span class="mut">manca</span>'
+        else:
+            ct = '<a href="#_s_todo~%s">%d da fare</a>%s' % (slug(arg), len(re.findall(r'^\d+\.\s', t, re.M)), (' <span class="mut">+ %d attiva</span>' % att) if att else '')
+        h.append('<tr><td><b>%s</b></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+            html.escape(arg), inline(se_devi), inline(regola), inline(cod), cd, ct))
+    h.append('</tbody></table><p class="mut">Dalla sezione <b>Indice per argomento</b> di <code>CLAUDE.md</code>: si modifica solo lì; '
+             'le colonne DONE e TODO contano le voci delle sezioni con lo stesso nome in <code>DONE.md</code> e <code>TODO.md</code> della radice.</p>')
+    return '\n'.join(h)
 
 def cartelle_libere():
     """[(cartella, scopo)] dalla tabella 'Cartelle libere' di CLAUDE.md (righe con il nome tra apici inversi)."""
@@ -647,6 +694,7 @@ def pagina_regole_breve():
                 link, slug(titolo), inline(titolo), html.escape(sintesi(corpo))))
     return '\n'.join(h + ['</tbody></table>'])
 
+servizi.append(('_s_argomenti', 'INDICE PER ARGOMENTO', 'tabella unica degli argomenti: regola, codice, sezioni di DONE e TODO', pagina_indice_argomenti()))
 servizi.append(('_s_regole', 'REGOLE IN BREVE', 'panoramica del progetto (tutte le cartelle) e di tutte le regole: argomenti cliccabili e sintesi', pagina_regole_breve()))
 
 # ---- DOCUMENTAZIONE CODICE RUST: la spiegazione del codice, letta dai commenti //! e /// dei file .rs (97_REGOLE\RUST.md, Commenti)
@@ -826,7 +874,7 @@ def home_generale():
          '<table><thead><tr><th>Menu</th><th>Descrizione</th></tr></thead><tbody>']
     for i in top_ids:
         h.append('<tr><td><a href="#%s">%s</a></td><td>%s</td></tr>' % (i, i, html.escape(byid[i]['d'])))
-    h.append('<tr><td><a href="#_servizi">SERVIZI</a></td><td>TODO, DONE, CLAUDE, NAVIGATORE, README, piano, indici, SQLite, EGUI_CUSTOM, CLIPPY, REGOLE IN BREVE, DOCUMENTAZIONE CODICE RUST, catalogo, riferimenti</td></tr></tbody></table>')
+    h.append('<tr><td><a href="#_servizi">SERVIZI</a></td><td>TODO, DONE, CLAUDE, NAVIGATORE, README, piano, indici, INDICE PER ARGOMENTO, SQLite, EGUI_CUSTOM, CLIPPY, REGOLE IN BREVE, DOCUMENTAZIONE CODICE RUST, catalogo, riferimenti</td></tr></tbody></table>')
     return '\n'.join(h)
 
 # --- generale
