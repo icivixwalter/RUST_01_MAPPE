@@ -490,7 +490,7 @@ def pagina_navigatore():
             if v[0] != '0': tutte.append(('%s %s' % (k, v[0]), v))
     for v in salva: tutte.append(('S 1 › %s' % v[0], v))
     for v in cartella: tutte.append(('L › cartella %s' % v[0], v))
-    h.append('<h2>Raccordo voce → file bat / script</h2><p class="mut">Per ogni voce i file richiamati (direttamente o tramite le funzioni <code>Az-*</code> e <code>Menu-*</code> dello script), i programmi, se prevede la conferma <b>SI</b> e dove scrive il log. Ogni voce scrive anche una riga in <code>LOG\\NAVIGATORE_LOG.txt</code>.</p>')
+    h.append('<h2>Raccordo voce → file bat / script</h2><p class="mut">Per ogni voce i file richiamati (direttamente o tramite le funzioni <code>Az-*</code> e <code>Menu-*</code> dello script), i programmi, se prevede la conferma <b>SI</b> e dove scrive il log. Ogni voce scrive anche una riga in <code>LOG\\NAVIGATORE_&lt;LUOGO&gt;_LOG.MD</code>.</p>')
     h.append('<table><thead><tr><th>Voce</th><th>Cosa fa</th><th>File bat / script</th><th>Programmi</th><th>Conferma SI%s</th><th>Log</th>' % ('' if conferma_si else ' (disattivata)') + '</tr></thead><tbody>')
     per_file = {}
     for perc, (k, t, c, an) in tutte:
