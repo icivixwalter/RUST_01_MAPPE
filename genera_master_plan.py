@@ -278,9 +278,15 @@ def pannello_catalogo():
     for r in righe_cat:
         cid = r['Cartella'].replace('\\', '/')
         link = ('<a href="#%s">%s</a>' % (cid, r['Codice'])) if cid in byid else r['Codice'] + ' <span class="mut">(cartella da creare)</span>'
-        h.append('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><code>%s</code></td><td><code>%s</code></td><td><code>RUST_%s_%s</code></td><td>%s</td></tr>' % (
-            link, r['Livello'], r['IdPadre'] or '-', html.escape(r['NomeEsteso']), html.escape(r['Cartella']), r['Crate'], r['Livello'], r['Codice'], r['Stato']))
+        h.append('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><code>%s</code></td><td><code>%s</code></td><td>%s</td><td>%s</td></tr>' % (
+            link, r['Livello'], r['IdPadre'] or '-', html.escape(r['NomeEsteso']), html.escape(r['Cartella']), r['Crate'], repo_di(r), r['Stato']))
     return '\n'.join(h + ['</tbody></table>'])
+
+def repo_di(r):
+    # repository GitHub di una riga del catalogo: un macro ha la sua, un micro sta dentro quella del suo macro (decisione del 2026-12-16)
+    if not r['IdPadre']: return '<code>RUST_%s_%s</code>' % (r['Livello'], r['Codice'])
+    mac = next((x for x in righe_cat if x['Cartella'] == r['Cartella'].split('\\')[0]), None)
+    return ('dentro <code>RUST_%s_%s</code>' % (mac['Livello'], mac['Codice'])) if mac else '-'
 
 SERVIZI_REPO = ['01_MASTER_PLAN', '03_CODICI', '95_HASH']   # repository di servizio fuori dal catalogo (PROCESSO.md, sezione Git)
 
@@ -297,8 +303,10 @@ def pagina_git():
     righe = [('RUST_PROJECT', 'radice', '.', '.')]
     righe += [('RUST_' + c, 'servizio', c, c) for c in SERVIZI_REPO if (RADICE / c).exists()]
     for r in righe_cat:
-        righe.append(('RUST_%s_%s' % (r['Livello'], r['Codice']), 'macro' if not r['IdPadre'] else 'micro', r['Cartella'].replace('\\', '/'), r['Cartella'].replace('\\', '/')))
-    t = ['<p>Una repository per ogni macro e micro, piu\' la radice e i servizi. Tutte si chiamano <code>RUST_...</code> (regola del prefisso). Lo stato qui sotto e\' letto dal disco quando si genera il master plan (<code>.git</code> presente, <code>origin</code> impostato), non dice se il push e\' stato fatto.</p>',
+        if r['IdPadre']: continue   # i micro stanno nella repository del loro macro
+        dentro = [x['Codice'] for x in righe_cat if x['Cartella'].startswith(r['Cartella'] + '\\')]
+        righe.append(('RUST_%s_%s' % (r['Livello'], r['Codice']), 'macro' + (' (micro dentro: %s)' % ', '.join(dentro) if dentro else ''), r['Cartella'].replace('\\', '/'), r['Cartella'].replace('\\', '/')))
+    t = ['<p>Una repository per ogni macro, con dentro i suoi micro (decisione del 2026-12-16), piu\' la radice e i servizi. Tutte si chiamano <code>RUST_...</code> (regola del prefisso). Lo stato qui sotto e\' letto dal disco quando si genera il master plan (<code>.git</code> presente, <code>origin</code> impostato), non dice se il push e\' stato fatto.</p>',
          '<table><thead><tr><th>Repository</th><th>Tipo</th><th>Cartella</th><th>Repository locale</th><th>origin</th></tr></thead><tbody>']
     n_loc = 0
     for nome, tipo, cart, rel in righe:
