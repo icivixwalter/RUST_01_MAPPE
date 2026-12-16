@@ -6,7 +6,7 @@ Produce, da una sola lettura del disco:
   - 01_MASTER_PLAN\\MASTER_PLAN.html        il master plan GENERALE: un solo file HTML con tutti i progetti e i SERVIZI;
   - <NN_PROGETTO>\\MASTER_PLAN_<NN_PROGETTO>.html   il micro master plan di ogni progetto (es. 04_CASA\\MASTER_PLAN_04_CASA.html),
     con i soli menu di quel progetto e dei suoi micro.
-Fonti (lette, mai modificate): 03_CODICI\\CODICI.csv, CLAUDE.md / TODO.md / DONE.md / README_*.MD / CODICI_*.MD di ogni livello,
+Fonti (lette, mai modificate): 03_CODICI\\CODICI.csv, CLAUDE.md / TODO.md / DONE.md della radice, TODO_<cartella>.md / DONE_<cartella>.md / README_*.MD / CODICI_*.MD di ogni livello,
 97_REGOLE\\*.md, PIANO_PROGETTO_RUST.md, README_RUST_PROJECT.MD, 01_MASTER_PLAN\\parole_chiave.csv (parole chiave scelte a mano).
 Non entrano mai: BAT, LOG, SALVATAGGI, ACCESS e il README personale. 98_TARGET entra come nodo di sola spiegazione (scheda RUOLO da 97_REGOLE\PROCESSO.md).
 I file generati NON si modificano a mano e NON vanno su git. Link diretto a una pagina:  MASTER_PLAN.html#04_CASA/04_AUTO@TODO
@@ -167,6 +167,10 @@ nodi = {}      # id -> nodo
 ordine = []    # nodi in ordine di visita
 top_ids = []   # id dei progetti di primo livello (menu generale, prima di SERVIZI)
 
+def file_livello(d, tipo):
+    """TODO o DONE di una cartella: TODO.md nella radice, TODO_<cartella>.md nei livelli (un solo CLAUDE.md, nella radice: 2026-12-15)."""
+    return d / ('%s.md' % tipo) if d == RADICE else d / ('%s_%s.md' % (tipo, d.name))
+
 def documenti(dirp, rel):
     docs = []
     if rel == '98_TARGET':   # build di Cargo: nessun .md proprio, la spiegazione sta in PROCESSO.md
@@ -177,7 +181,7 @@ def documenti(dirp, rel):
     if rel.split('/')[0] == '97_REGOLE' and '/' not in rel:
         for f in sorted(dirp.glob('*.md')): aggiungi(f.stem, f)
     else:
-        aggiungi('CLAUDE', dirp / 'CLAUDE.md'); aggiungi('TODO', dirp / 'TODO.md'); aggiungi('DONE', dirp / 'DONE.md')
+        aggiungi('TODO', file_livello(dirp, 'TODO')); aggiungi('DONE', file_livello(dirp, 'DONE'))
         for f in sorted(dirp.glob('README_*.MD')) + sorted(dirp.glob('README_*.md')): aggiungi('README', f)
         for f in sorted(dirp.glob('CODICI_*.MD')): aggiungi('CODICI', f)
     return docs
@@ -236,11 +240,11 @@ def pagina_riga(rif, titolo, f):
     return (rif, titolo, f)
 
 def indice_todo():
-    h = ['<p>Attività in corso e prossimo passo di ogni livello (da <code>TODO.md</code>).</p>',
+    h = ['<p>Attività in corso e prossimo passo di ogni livello (da <code>TODO.md</code> e <code>TODO_&lt;cartella&gt;.md</code>).</p>',
          '<table><thead><tr><th>Livello</th><th>Attive</th><th>Prossimo da fare</th></tr></thead><tbody>']
     elenco = [('_s_todo', 'RUST_PROJECT (generale)', RADICE)] + [(n['id'] + '@TODO', n['t'], Path(n['p'])) for n in ordine]
     for rif, titolo, d in elenco:
-        f = d / 'TODO.md'
+        f = file_livello(d, 'TODO')
         if not f.exists(): continue
         t = leggi(f)
         att = [x.strip()[2:].strip() for x in sezione(t, 'ATTIVE').split('\n') if x.strip().startswith('- ')]
@@ -253,10 +257,10 @@ def indice_todo():
     return '\n'.join(h + ['</tbody></table>'])
 
 def indice_done():
-    h = ['<p>Ultime voci di <code>DONE.md</code> di ogni livello.</p>']
+    h = ['<p>Ultime voci di <code>DONE.md</code> e <code>DONE_&lt;cartella&gt;.md</code> di ogni livello.</p>']
     elenco = [('_s_done', 'RUST_PROJECT (generale)', RADICE)] + [(n['id'] + '@DONE', n['t'], Path(n['p'])) for n in ordine]
     for rif, titolo, d in elenco:
-        f = d / 'DONE.md'
+        f = file_livello(d, 'DONE')
         if not f.exists(): continue
         righe = leggi(f).replace('\r\n', '\n').split('\n')
         # DONE per argomento (radice): le voci sono i titoli con la data, le piu' nuove per prime in tutto il file
