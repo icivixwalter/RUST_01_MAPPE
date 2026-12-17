@@ -341,6 +341,8 @@ def pagina_claude():
     return corpo
 
 
+MAX_RIGHE_AIUTO = 30   # righe massime dell'aiuto di una voce del navigatore (97_REGOLE\\NAVIGATORE.md, regola 8; 10 fino al 2026-12-17)
+
 def pagina_navigatore():
     """Specifiche dei menu del navigatore, ricavate da BAT/NAVIGATORE.ps1 (nessuna copia a mano: si rigenera).
     Albero dei menu, tabelle per menu, raccordo voce -> file bat/script. Tutto dal codice dello script."""
@@ -357,7 +359,7 @@ def pagina_navigatore():
         return -1
     voce_re = re.compile(r"""\(Voce '([^']+)' (?:'((?:[^']|'')*)'|"([^"]*)")""")
     cond_map = [(r"\^\\d\\d_", 'solo nelle cartelle di livello (NN_...)'), (r'ContainsKey', 'solo se la cartella è nel catalogo'),
-                (r'-ge 4', 'solo nei macro 04-09 e nel livello 96')]
+                (r'-ge 4', 'solo nei macro 04-09 e nel livello 96'), (r"GIT_\*\.BAT", 'solo se la cartella ha i bat GIT_*.BAT')]
     def cond_it(c):
         for pat, t in cond_map:
             if re.search(pat, c): return t
@@ -394,18 +396,45 @@ def pagina_navigatore():
                 aggiungi('file', sub['file']); aggiungi('prog', sub['prog']); aggiungi('log', sub['log'])
                 r['si'] = r['si'] or sub['si']   # True batte 'cond'
         return r
-    def leggi_voci(a, b):
-        out, blocco = [], ''
-        for r in righe[a:b]:
-            if re.match(r'^\s{8}if \((.+)\) \{\s*$', r): blocco = cond_it(re.match(r'^\s{8}if \((.+)\) \{\s*$', r).group(1)); continue
-            if re.match(r'^\s{8}\}\s*$', r): blocco = ''; continue
+    def stringa_ps(t): return t.replace("''", "'")
+    def aiuto_da(n):
+        """Aiuto della voce alla riga n (Con-Aiuto <voce> '<regola>' @( righe... ) oppure '<regola>' $Variabile):
+        (regola, [righe]) oppure None se la voce non ha aiuto (97_REGOLE\\NAVIGATORE.md, regola 8)."""
+        r = righe[n].rstrip()
+        if 'Con-Aiuto' not in r: return None
+        m = re.search(r"\) '((?:[^']|'')*)' (?:@\($|\$(\w+)\)+$)", r)
+        if not m: return None
+        if m.group(2):   # righe in una variabile: $Nome = @( ... ) fuori dalla voce
+            i = idx(r'^\$%s = @\($' % re.escape(m.group(2)))
+            corpo, fine = (righe[i + 1:], r'^\)\s*$') if i >= 0 else ([], '')
+        else:
+            corpo, fine = righe[n + 1:], None
+        out = []
+        for x in corpo:
+            x = x.rstrip()
+            if fine and re.match(fine, x): break
+            # una o piu' stringhe sulla stessa riga, separate da virgole; la riga che finisce con ) chiude l'elenco
+            if not re.match(r"^\s*'(?:[^']|'')*'(?:\s*,\s*'(?:[^']|'')*')*\s*(,|\)+)?$", x): break
+            out += [stringa_ps(t) for t in re.findall(r"'((?:[^']|'')*)'", x)]
+            if x.endswith(')'): break
+        return (stringa_ps(m.group(1)), out)
+    aiuti = {}   # (menu, tasto) -> (regola, righe) oppure None
+    def leggi_voci(a, b, menu=''):
+        out, pila = [], []   # pila: (rientro, condizione) dei blocchi if aperti, anche uno dentro l'altro
+        for n in range(a, b):
+            r = righe[n]
+            mi = re.match(r'^(\s+)if \((.+)\) \{\s*$', r)
+            if mi: pila.append((mi.group(1), cond_it(mi.group(2)))); continue
+            mc = re.match(r'^(\s+)\}\s*$', r)
+            if mc and pila and pila[-1][0] == mc.group(1): pila.pop(); continue
             m = voce_re.search(r)
             if not m: continue
             ci = re.match(r'^\s*if \((.*)\) \{ \$v\.Add', r)
             txt = pulisci(m.group(2) if m.group(2) is not None else m.group(3))
             an = analizza(r)
             if an['si'] == 'cond': an['si'] = bool(re.search(r'chiede SI', txt, re.I))
-            out.append((m.group(1), txt, cond_it(ci.group(1)) if ci else blocco, an))
+            out.append((m.group(1), txt, cond_it(ci.group(1)) if ci else (pila[-1][1] if pila else ''), an))
+            aiuti[(menu, m.group(1))] = aiuto_da(n)
         return out
     def nota(an):
         """Riassunto sintetico: file, programmi, conferma, log (da mostrare accanto alla voce)."""
@@ -430,20 +459,22 @@ def pagina_navigatore():
     # ---- menu principale
     a = idx(r'^function Voci-Radice'); b = idx(r'^\}', a)
     principale = []
-    for r in righe[a:b]:
-        m = re.search(r"\(Macro '([^']+)' '([^']*)'", r) or re.search(r"Chiave = '([A-Z])'; Testo = '([^']*)'", r)
-        if m: principale.append((m.group(1), pulisci(m.group(2)), ''))
-    rapide = leggi_voci(a, b)   # azioni a una lettera nel menu principale (Voce ... in Voci-Radice)
+    for n in range(a, b):
+        m = re.search(r"\(Macro '([^']+)' '([^']*)'", righe[n]) or re.search(r"Chiave = '([A-Z])'; Testo = '([^']*)'", righe[n])
+        if m and m.group(1) != 'Q':
+            principale.append((m.group(1), pulisci(m.group(2)), ''))
+            aiuti[('menu', m.group(1))] = aiuto_da(n)
+    rapide = leggi_voci(a, b, 'rapida')   # azioni a una lettera nel menu principale (Voce ... in Voci-Radice)
     # ---- sottomenu: un blocco  'X' { ... }  per ogni lettera in Voci-Macro
     a = idx(r'^function Voci-Macro'); b = idx(r'^\}', a)
     sotto, corr = {}, None
     for n in range(a, b):
         mc = re.match(r"^\s{8}'([A-Z])' \{\s*$", righe[n])
         if mc: corr = mc.group(1); ini = n + 1; continue
-        if corr and re.match(r'^\s{8}\}\s*$', righe[n]): sotto[corr] = leggi_voci(ini, n); corr = None
+        if corr and re.match(r'^\s{8}\}\s*$', righe[n]): sotto[corr] = leggi_voci(ini, n, corr); corr = None
     # ---- menu dentro una cartella
     ini = idx(r"Sep 'AZIONI SU QUESTA"); fin = idx(r"Sep 'CARTELLE CONTENUTE", ini)
-    cartella = leggi_voci(ini, fin)
+    cartella = leggi_voci(ini, fin, 'cartella')
     # ---- sottomenu SALVA CARTELLE: testo da Write-Host, azione dallo switch
     a = idx(r'^function Menu-Salva'); b = idx(r'^\}', a)
     salva = []
@@ -529,10 +560,20 @@ def pagina_navigatore():
     h.append('<p class="mut">Ingresso unico: <code>NAVIGATORE_RUST.bat</code> (cartella madre) avvia <code>BAT\\NAVIGATORE.ps1</code>. File di <code>BAT</code> che il navigatore <b>non richiama</b> (servizi indiretti, bat originali o ancora da collegare): %s.</p>' % (
         ', '.join('<code>%s</code>' % html.escape(n) for n in liberi) or 'nessuno'))
     h.append('<p class="mut">Gli stessi tasti hanno significati diversi nei diversi menu (per esempio <code>M</code>, <code>S</code>, <code>D</code>, <code>R</code>): vale la tabella del menu in cui ci si trova.</p>')
-    scrivi_voci_md(principale, tutte, liberi, conferma_si)
+    # ---- 5. aiuto delle voci (regola 8 del navigatore): nell'ordine dei menu, con il controllo di presenza e lunghezza
+    elenco_aiuti = [('menu %s' % k, t, aiuti.get(('menu', k))) for k, t, _ in principale]
+    elenco_aiuti += [('rapida %s' % v[0], v[1], aiuti.get(('rapida', v[0]))) for v in rapide]
+    for k in [x[0] for x in principale if x[0] in sotto]:
+        elenco_aiuti += [('%s %s' % (k, v[0]), v[1], aiuti.get((k, v[0]))) for v in sotto[k] if v[0] != '0']
+    elenco_aiuti += [('L > cartella %s' % v[0], v[1], aiuti.get(('cartella', v[0]))) for v in cartella]
+    for perc, t, a_ in elenco_aiuti:
+        if a_ is None: avviso('NAVIGATORE: voce %s senza aiuto (regola 8 di 97_REGOLE\\NAVIGATORE.md)' % perc)
+        elif len(a_[1]) > MAX_RIGHE_AIUTO: avviso('NAVIGATORE: aiuto della voce %s di %d righe, oltre il massimo di %d' % (perc, len(a_[1]), MAX_RIGHE_AIUTO))
+        elif not a_[1]: avviso('NAVIGATORE: aiuto della voce %s vuoto' % perc)
+    scrivi_voci_md(principale, tutte, liberi, conferma_si, elenco_aiuti)
     return '\n'.join(h)
 
-def scrivi_voci_md(principale, tutte, liberi, conferma_si):
+def scrivi_voci_md(principale, tutte, liberi, conferma_si, elenco_aiuti):
     """Elenco delle voci del navigatore in markdown (97_REGOLE/NAVIGATORE_VOCI.md), dagli stessi dati della pagina HTML:
     serve a chi lavora sul progetto (anche Claude) per sapere cosa c'è senza leggere NAVIGATORE.ps1. Si scrive solo se cambia."""
     def c(t): return str(t).replace('|', '\\|').replace('\n', ' ')
@@ -549,6 +590,18 @@ def scrivi_voci_md(principale, tutte, liberi, conferma_si):
         r.append('| `%s` | %s | %s | %s | %s | %s | %s |' % (c(perc.replace('›', '>')), c(t), c(cond) or 'sempre', codici(an['file']),
                  c(', '.join(an['prog'])) or '-', 'sì' if an['si'] else '-', codici(an['log'])))
     r += ['', 'File di `BAT` che il navigatore non richiama: %s.' % (codici(liberi) if liberi else 'nessuno'), '']
+    # aiuto delle voci, come si legge nel navigatore con ? AIUTO DI QUESTO MENU (scritto in BAT\NAVIGATORE.ps1 con Con-Aiuto)
+    senza = [p for p, _, a_ in elenco_aiuti if a_ is None]
+    lunghi = [p for p, _, a_ in elenco_aiuti if a_ is not None and len(a_[1]) > MAX_RIGHE_AIUTO]
+    r += ['## Aiuto delle voci', '',
+          'Lo stesso testo che il navigatore mostra con `?` AIUTO DI QUESTO MENU (regola 8 di `97_REGOLE\\NAVIGATORE.md`): massimo %d righe, poi il rimando alla regola. ' % MAX_RIGHE_AIUTO +
+          'Voci senza aiuto: %s. Aiuti oltre %d righe: %s.' % (codici(senza) if senza else 'nessuna', MAX_RIGHE_AIUTO, codici(lunghi) if lunghi else 'nessuno'), '']
+    for perc, t, a_ in elenco_aiuti:
+        r += ['### `%s` %s' % (perc, c(t)), '']
+        if a_ is None:
+            r += ['**Aiuto mancante.**', '']
+            continue
+        r += ['```'] + a_[1] + ['```', '', 'Spiegazione completa: %s' % a_[0], '']
     testo = '\r\n'.join(r)
     f = RADICE / '97_REGOLE' / 'NAVIGATORE_VOCI.md'
     if not f.exists() or f.read_bytes().decode('utf-8') != testo:   # read_bytes: confronta anche i fine riga
