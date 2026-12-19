@@ -15,6 +15,15 @@ body { margin:0; font:calc(15px * var(--z))/1.5 "Segoe UI", system-ui, sans-seri
 #zoom button { min-width:34px; padding:2px 8px; border:1px solid var(--linea); background:var(--pan); border-radius:6px; cursor:pointer; font:inherit; font-weight:700; }
 #zoom button:hover { background:#eef1f5; }
 #zoomPerc { min-width:52px; font-weight:600; }
+/* frecce del menu a sinistra (come nel master Rust): rossa lo nasconde, gialla lo fa ricomparire */
+.freccia { min-width:34px; padding:2px 8px; border:1px solid var(--linea); background:var(--pan); border-radius:6px; cursor:pointer; font:inherit; font-weight:700; font-size:calc(18px * var(--z)); line-height:1; }
+#chiudiLato { color:#dc322f; }
+#apriLato { color:#f0c800; position:fixed; top:8px; left:8px; z-index:20; display:none; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+.freccia:hover { background:#eef1f5; }
+body.lato-chiuso #app { grid-template-columns: 1fr; }   /* una sola colonna: con due, la pagina finirebbe nella prima, larga 0 */
+body.lato-chiuso #lato { display:none; }
+body.lato-chiuso #apriLato { display:block; }
+body.lato-chiuso #princ { padding-left:calc(56px * var(--z)); }
 #lato .gen { color:var(--mut); font-size:calc(12px * var(--z)); margin-bottom:10px; }
 #combo { position:relative; margin-bottom:10px; }
 #cerca { width:100%; padding:8px 34px 8px 10px; border:1px solid var(--linea); border-radius:6px; font:inherit; font-size:calc(16px * var(--z)); }
@@ -65,11 +74,13 @@ blockquote { margin:8px 0; padding:4px 12px; border-left:3px solid var(--linea);
 </style>
 </head>
 <body>
+<button id="apriLato" class="freccia" type="button" title="Mostra il menu">&#9205;</button>
 <div id="app">
   <nav id="lato">
     <h1><a href="#" style="color:inherit;text-decoration:none" id="tit">MASTER PLAN</a></h1>
     <div class="gen" id="gen"></div>
     <div id="zoom" title="Grandezza dei caratteri (si ricorda alla prossima apertura)">
+      <button id="chiudiLato" class="freccia" type="button" title="Nascondi il menu (si riapre con la freccia gialla in alto a sinistra)">&#9204;</button>
       <button id="zoomMeno" type="button" title="Diminuisci">&minus;</button>
       <button id="zoomPerc" type="button" title="Torna al 100%">100%</button>
       <button id="zoomPiu" type="button" title="Aumenta">+</button>
@@ -97,7 +108,7 @@ const D = __DATI__;
     serv.forEach(function (s) { byId[s.id] = { id: s.id, t: s.t, d: s.d, c: '#37474f', tipo: 'servizio', f: [], pagina: s.pagina, docs: [] }; });
   }
   Object.keys(byId).forEach(function (k) { byId[k].f.forEach(function (f) { padre[f] = k; }); });
-  var aperti = {}, primaVolta = true, tuttiAperti = false;
+  var aperti = {}, primaVolta = true, tuttiAperti = false, ultimaScelta = null;   // ultimaScelta: la voce si apre solo quando la si sceglie, la freccia poi la chiude
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function chiaro(hex) { var r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16); return (0.299 * r + 0.587 * g + 0.114 * b) > 170; }
   function href(id, tab) { return '#' + id + (tab ? '@' + tab : ''); }
@@ -143,7 +154,10 @@ const D = __DATI__;
   }
   function disegnaPagina() {
     var c = corrente(), main = document.getElementById('princ');
-    if (c.id && !primaVolta) { var x = c.id; while (padre[x]) { x = padre[x]; aperti[x] = true; } }
+    // si aprono sempre il percorso fino alla voce scelta e la voce stessa, con i suoi sottomenu (richiesta dell'utente,
+    // 2026-12-18: nel master plan generale il menu di 05_COND e i suoi sottomenu, come nel micro master plan, anche a un link diretto)
+    if (c.id) { var x = c.id; if (byId[x] && byId[x].f.length && c.id !== ultimaScelta) aperti[x] = true; while (padre[x]) { x = padre[x]; aperti[x] = true; } }
+    ultimaScelta = c.id;
     primaVolta = false;
     disegnaLato(c.id);
     var el = document.querySelector('#albero .voce.sel'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
@@ -182,7 +196,7 @@ const D = __DATI__;
     return tot;
   }
   function cerca(q) {
-    var toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+    var toks = q.toLowerCase().split(/[^a-z0-9àèéìòù]+/).filter(Boolean);   // come l'indice: '.html' = 'html', 'rust.exe' = 'rust exe'
     if (!toks.length) {
       return D.menu.map(function (m) { var n = byId[m]; return { id: m, tab: '', l: n.t, d: n.d }; });
     }
@@ -254,6 +268,15 @@ const D = __DATI__;
   document.getElementById('zoomPiu').addEventListener('click', function () { applicaZoom(zoom + 10); });
   document.getElementById('zoomPerc').addEventListener('click', function () { applicaZoom(100); });
   applicaZoom(zoom);
+
+  // ------------------------------------------------------- menu a sinistra: freccia rossa lo nasconde, gialla lo riapre (memorizzato)
+  function menuChiuso(chiuso) {
+    document.body.classList.toggle('lato-chiuso', chiuso);
+    try { localStorage.setItem('mp_lato_chiuso', chiuso ? '1' : '0'); } catch (e) { }
+  }
+  document.getElementById('chiudiLato').addEventListener('click', function () { menuChiuso(true); });
+  document.getElementById('apriLato').addEventListener('click', function () { menuChiuso(false); });
+  try { menuChiuso(localStorage.getItem('mp_lato_chiuso') === '1'); } catch (e) { }
 
   document.getElementById('gen').textContent = 'generato il ' + D.generato + ' - non modificare a mano';
   document.getElementById('albero').addEventListener('click', function (e) {

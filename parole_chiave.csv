@@ -1,7 +1,5 @@
 Parola;Destinazione;Nota
 claude;_s_claude;regole di programmazione e tabella dei menu
-regole;_s_claude;regole generali
-regole;97_REGOLE;regole in dettaglio
 todo;_s_todo;attivita e idee da finire
 done;_s_done;cosa e' stato fatto
 readme;_s_readme;README generale
@@ -28,7 +26,7 @@ tasti;_s_navigatore;tasti del navigatore
 navigatore;97_REGOLE@PROCESSO;navigatore a frecce
 profili;97_REGOLE@PROCESSO;profili di Windows Terminal
 consegna;97_REGOLE@PROCESSO;master di consegna
-master;99_MASTER;master finale
+master;99_PROG;master finale
 base;02_BASE;librerie comuni
 condominio;05_COND;condominio multigestione
 auto;04_CASA/04_AUTO;spese automobili
@@ -53,7 +51,7 @@ collaudo;_s_clippy;fmt, clippy e test: chi controlla cosa
 programmazione;_s_regole;panoramica delle regole di programmazione
 riassunto;_s_regole;regole in breve: argomenti e sintesi
 panoramica;_s_regole@~panoramica-del-progetto;tutte le cartelle del progetto e tutte le regole
-regole;_s_regole;regole in breve
+regole;_s_regole;tabella numerata di tutte le regole (sinonimo di apri regole)
 cartelle;_s_regole@~panoramica-del-progetto;panoramica di tutte le cartelle del progetto
 struttura;_s_regole@~panoramica-del-progetto;livelli, micro e cartelle libere
 codice;_s_codice;documentazione del codice Rust: crate, file, funzioni
@@ -62,3 +60,32 @@ help;_s_codice;spiegazione del codice Rust
 funzioni;_s_codice;funzioni e strutture del codice Rust
 spiegazione;_s_codice;spiegazione del codice dai commenti ///
 documentazione;_s_codice;documentazione del codice Rust
+apri elenco rust.exe;_s_nomi@~elenco-exe;regola 4.6: ELENCO_MAPPE_E_PROGRAMMI.md, i file .exe (PROGRAMMI)
+apri elenco .html;_s_nomi@~elenco-html;regola 4.6: ELENCO_MAPPE_E_PROGRAMMI.md, i file .html (MAPPE)
+apri elenco repository;_s_nomi@~elenco-repository;REPOSITORY_GITHUB.md, l'elenco delle repository
+apri regola nomi;_s_regole;regola 4.6: nomi certi MAPPA .html, PROGRAMMA .exe, REPOSITORY .git
+apri file .html;_s_nomi@~elenco-html;regola 4.6: elenco dei file .html (MAPPE)
+apri elenco file .html;_s_nomi@~elenco-html;regola 4.6: elenco dei file .html (MAPPE)
+apri file rust.exe;_s_nomi@~elenco-exe;regola 4.6: elenco dei file .exe (PROGRAMMI)
+apri elenco file rust.exe;_s_nomi@~elenco-exe;regola 4.6: elenco dei file .exe (PROGRAMMI)
+apri file .git;_s_nomi@~elenco-repository;REPOSITORY_GITHUB.md, l'elenco delle repository
+apri elenco file .git;_s_nomi@~elenco-repository;REPOSITORY_GITHUB.md, l'elenco delle repository
+apri regole;_s_regole;tabella numerata di tutte le regole
+apri tabella regole;_s_regole;tabella numerata di tutte le regole
+apri elenco regole;_s_regole;tabella numerata di tutte le regole
+apri nomi certi;_s_nomi;pagina NOMI CERTI: elenchi .html, .exe, .git (regola 4.6.15)
+mappa .html;_s_nomi@~elenco-html;sinonimo di apri elenco .html (regola 4.6.9)
+html;_s_nomi@~elenco-html;sinonimo di apri elenco .html (regola 4.6.9)
+.html;_s_nomi@~elenco-html;sinonimo di apri elenco .html (regola 4.6.9)
+mappa.exe;_s_nomi@~elenco-exe;sinonimo di apri elenco rust.exe (regola 4.6.10)
+.exe;_s_nomi@~elenco-exe;sinonimo di apri elenco rust.exe (regola 4.6.10)
+rust.exe;_s_nomi@~elenco-exe;sinonimo di apri elenco rust.exe (regola 4.6.10)
+repository;_s_nomi@~elenco-repository;sinonimo di apri elenco repository (regola 4.6.11)
+mappa repository;_s_nomi@~elenco-repository;sinonimo di apri elenco repository (regola 4.6.11)
+elenco repository;_s_nomi@~elenco-repository;sinonimo di apri elenco repository (regola 4.6.11)
+mappa nomi;_s_nomi;pagina NOMI CERTI della mappa (regola 4.6.15)
+mappa regole;_s_regole;sinonimo di apri regole: tabella numerata di tutte le regole
+nomi certi;_s_regole;sinonimo di apri regole: tabella numerata di tutte le regole
+sinonimi;_s_nomi@~sinonimi;griglia dei sinonimi della casella combinata (regola 4.6.16)
+griglia sinonimi;_s_nomi@~sinonimi;griglia dei sinonimi della casella combinata (regola 4.6.16)
+apri griglia sinonimi;_s_nomi@~sinonimi;griglia dei sinonimi della casella combinata (regola 4.6.16)

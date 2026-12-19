@@ -1,6 +1,6 @@
 
-# il modello e' un sorgente (lo usa genera_master_plan.py): va su git anche se il nome somiglia alle pagine generate
-!master_plan_modello.html
+# il modello e' un sorgente (lo usa genera_mappe.py): va su git anche se il nome somiglia alle pagine generate
+!modello_mappa.html
 
 # >>> REPOSITORY FIGLIE E FILE DI SERVIZIO (generato da BAT\GIT_REPOSITORY.ps1 dal catalogo: non modificare a mano) >>>
 MDB/
@@ -8,7 +8,7 @@ MDB/
 *.accdb
 *.ldb
 *.laccdb
-**/MASTER_PLAN*.html
+**/MAPPA_*.html
 *.sublime-workspace
 target/
 LOG/
