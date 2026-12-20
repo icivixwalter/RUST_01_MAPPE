@@ -1067,26 +1067,10 @@ def pagina_nomi_certi():
         link = ('<a href="%s" target="_blank" rel="noopener"><b><code>%s</code></b></a>' % (html.escape(url), e(nome))) if url.startswith('http') else '<b><code>%s</code></b>' % e(nome)
         h.append('<tr><td>%s</td><td><code>%s</code></td><td>%s</td></tr>' % (link, e(o), 'privata' if priv else 'pubblica'))
     h += ['</tbody></table>', chiavi('apri elenco repository', 'apri file .git', 'apri elenco file .git')]
-    # griglia dei sinonimi: letta da parole_chiave.csv (si cambia solo lì), una riga per destinazione
-    gruppi = [('_s_nomi@~elenco-html', 'elenco dei file .html (MAPPE): nome, attività, dove sta, come si apre', '4.6.9'),
-              ('_s_nomi@~elenco-exe', 'elenco dei file .exe (PROGRAMMI): nome, attività, crate, se è compilato, come si avvia', '4.6.10'),
-              ('_s_nomi@~elenco-repository', 'elenco delle repository .git su GitHub, in ordine alfabetico, con l\'indirizzo e la visibilità', '4.6.11'),
-              ('_s_nomi', 'questa pagina, NOMI CERTI: i tre elenchi e la griglia dei sinonimi', '4.6.15'),
-              ('_s_nomi@~sinonimi', 'questa griglia: per ogni destinazione i sinonimi e la descrizione', '4.6.16'),
-              ('_s_regole', 'SERVIZI › REGOLE: la tabella numerata di tutte le regole (doppio clic = dettaglio)', '4.6.12'),
-              ('_s_regole@~panoramica-del-progetto', 'SERVIZI › REGOLE, in alto: la panoramica del progetto (tutte le cartelle)', '-')]
-    h += ['<h2 id="h-sinonimi">GRIGLIA DEI SINONIMI (casella combinata della mappa generale)</h2>',
-          '<p class="mut">Ogni chiave della riga porta allo stesso punto; si scrive nella casella in alto a sinistra e si preme Invio. '
-          'Letta da <code>01_MAPPE\\parole_chiave.csv</code>: una chiave nuova si aggiunge solo lì. Le stesse chiavi valgono quando si chiede a Claude.</p>',
-          '<table><thead><tr><th>Dove porta</th><th>Sinonimi (chiavi di ricerca)</th><th>Descrizione</th><th>Regola</th></tr></thead><tbody>']
-    for dest, desc, reg in gruppi:
-        chiavi_d = [x for x, dd, _ in parole if dd == dest]
-        if not chiavi_d: continue
-        i, _, tab = dest.partition('@')
-        titolo = {sv[0]: sv[1] for sv in servizi}.get(i, 'NOMI CERTI') + (' › ' + tab.lstrip('~').replace('-', ' ') if tab else '')
-        h.append('<tr><td><a href="#%s"><b>%s</b></a></td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-            html.escape(dest), e(titolo), ' &middot; '.join('<code>%s</code>' % e(x) for x in chiavi_d), e(desc), e(reg)))
-    h += ['</tbody></table>', chiavi('apri nomi certi', 'mappa nomi', 'sinonimi')]
+    # i sinonimi stanno in una pagina sola, SERVIZI › SINONIMI (utente, 2026-12-20): qui solo il rimando
+    h += ['<h2 id="h-sinonimi">SINONIMI</h2>',
+          '<p>Tutti i sinonimi della ricerca, numerati, nella pagina <a href="#_s_sinonimi"><b>SERVIZI › SINONIMI</b></a> (in fondo ai SERVIZI).</p>',
+          chiavi('apri nomi certi', 'mappa nomi')]
     return '\n'.join(h)
 
 servizi.append(('_s_nomi', 'NOMI CERTI', 'elenchi dei nomi certi: MAPPE .html, PROGRAMMI .exe, REPOSITORY .git (regola 4.6), navigabili', pagina_nomi_certi()))
@@ -1098,6 +1082,35 @@ servizi.append(('_s_catalogo', 'CATALOGO CODICI', 'tutti i progetti e i micro', 
 def parole_di(*testi):
     s = ' '.join(t for t in testi if t).lower()
     return ' '.join(sorted(set(w for w in re.split(r'[^a-z0-9àèéìòù]+', s) if w)))
+
+# chiave di un sinonimo (utente, 2026-12-20): il progetto a cui si riferisce, con il numero del livello, per la ricerca
+# veloce (scrivendo 05 escono i sinonimi del condominio). Si ricava da dove porta: 05_COND/... = 05 COND. SERVIZI della
+# mappa, regole (97_REGOLE) e programma (99_PROG) = 99 PROG, cioè RUST o PROGETTO RUST, divisa con gli stessi numeri dei
+# capitoli di REGOLE.md (99.1 NAVIGATORE, 99.2 PROCESSO, ...); 99.0 GENERALE = i documenti del progetto.
+NOME_RUST = 'RUST, PROGETTO RUST'
+# capitolo delle regole di ogni destinazione della chiave 99 che non è una regola numerata (REGOLE~k-m-... dice da sé)
+CAPITOLO_DI = {'_s_navigatore': '1', '_s_git': '2', '_s_rif': '2', '99_PROG': '2', '97_REGOLE@PROCESSO': '2',
+               '_s_codice': '3', '_s_clippy': '3', '97_REGOLE@RUST': '3',
+               '_s_nomi': '4', '_s_catalogo': '4', '_s_sinonimi': '4', '97_REGOLE@NOMI': '4', '97_REGOLE@DIPENDENZE': '4',
+               '97_REGOLE@ACCESS': '5', '_s_sqlite': '6', '_s_egui': '7'}
+
+def capitolo_rust(dest):
+    """(numero, nome) del capitolo di REGOLE.md a cui appartiene una destinazione della chiave 99; ('0', 'GENERALE')
+    per CLAUDE, TODO, DONE, README, PIANO, REGOLE e tutto ciò che non ha un capitolo."""
+    m = re.search(r'@REGOLE~(\d+)-', dest)
+    num = m.group(1) if m else CAPITOLO_DI.get(dest, CAPITOLO_DI.get(dest.split('@~')[0], '0'))
+    nomi = {r[0]: r[1] for r in regole_numerate() if r[3]}
+    return (num, nomi.get(num, 'GENERALE').upper())
+
+def chiave_di(dest):
+    """(numero, sigla, nome) della chiave del sinonimo che porta a `dest`; per la 99 il numero ha il capitolo (`99.2`)."""
+    primo = dest.partition('@')[0].split('/')[0]
+    m = re.match(r'^(\d\d)_([A-Z0-9]+)$', primo)
+    if not m or primo in ('97_REGOLE', '99_PROG'):
+        cap, nome = capitolo_rust(dest)
+        return ('99.' + cap, 'PROG', '%s › %s %s' % (NOME_RUST, cap, nome))
+    nome = (byid[primo]['d'] if primo in byid else '') or primo
+    return (m.group(1), m.group(2), nome.strip().rstrip('.'))
 
 def costruisci_indice(ids_livelli, con_servizi):
     ind = []
@@ -1120,7 +1133,8 @@ def costruisci_indice(ids_livelli, con_servizi):
         for d in n['docs']:
             ind.append({'id': n['id'], 'tab': d[0], 'l': e + ' › ' + d[0], 'p': parole_di(n['t'], d[0]), 'w': 0})
     if con_servizi:
-        for sid, titolo, desc, _ in servizi + [('_s_rif', 'RIFERIMENTI', 'tabella di riferimento: menu, sottomenu e parole chiave', '')]:
+        for sid, titolo, desc, _ in servizi + [('_s_rif', 'RIFERIMENTI', 'tabella di riferimento: menu, sottomenu e parole chiave', ''),
+                                               ('_s_sinonimi', 'SINONIMI', DESC_SINONIMI, '')]:
             ind.append({'id': sid, 'tab': '', 'l': 'SERVIZI › ' + titolo, 'p': parole_di(titolo, desc), 'w': 40})
         for c, f in file_rust():   # ogni file della documentazione del codice: la ricerca porta alla sua spiegazione
             rel = str(f.relative_to(RADICE))
@@ -1136,15 +1150,68 @@ def costruisci_indice(ids_livelli, con_servizi):
     for parola, dest, nota in parole:
         i, _, tab = dest.partition('@')
         if con_servizi and i.startswith('_s_'):
-            tit = {s[0]: s[1] for s in servizi}.get(i, 'RIFERIMENTI')
+            tit = {s[0]: s[1] for s in servizi}.get(i, 'SINONIMI' if i == '_s_sinonimi' else 'RIFERIMENTI')
             lab = 'SERVIZI › ' + tit
         elif i in sel:
             lab = etichetta(i) + (' › ' + tab if tab else '')
         else:
             continue
-        ind.append({'id': i, 'tab': tab, 'l': lab, 'p': parole_di(parola), 'w': 100, 'n': 'parola chiave: ' + parola + (' - ' + nota if nota else '')})
+        num, sigla, nome = chiave_di(dest)
+        ind.append({'id': i, 'tab': tab, 'l': lab, 'p': parole_di(parola, num, sigla, nome), 'w': 100,
+                    'n': '%s %s · parola chiave: %s' % (num, sigla, parola) + (' - ' + nota if nota else '')})
     # le destinazioni delle parole chiave devono esistere
     return ind
+
+DESC_SINONIMI = 'griglia numerata dei sinonimi della ricerca veloce (mappa e programma generale): doppio clic = destinazione'
+
+def pagina_sinonimi():
+    """Pagina SERVIZI > SINONIMI (utente, 2026-12-20): sinonimi **divisi per chiave**, cioè il progetto a cui si
+    riferiscono, con il numero del livello (`05 COND`, `06 LLPP`, `99 PROG` = RUST, PROGETTO RUST; `chiave_di`); in
+    ogni chiave una riga numerata per destinazione (`05.1`, `05.2`) con i suoi sinonimi e la descrizione, letti da
+    01_MAPPE\\parole_chiave.csv (un sinonimo nuovo si aggiunge solo lì). Casella che filtra per parte di parola, numero
+    o chiave; clic sul nome o doppio clic sulla riga = si va alla destinazione."""
+    cerca = ("var q=this.value.toLowerCase();document.querySelectorAll('#tab-sinonimi tr.sn').forEach("
+             "function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)<0?'none':''})")
+    titoli = {sv[0]: sv[1] for sv in servizi}
+    titoli.update({'_s_rif': 'RIFERIMENTI', '_s_sinonimi': 'SINONIMI'})
+    gruppi = {}   # destinazione -> (sinonimi, note), nell'ordine del file
+    for parola, dest, nota in parole:
+        g = gruppi.setdefault(dest, ([], []))
+        if parola not in g[0]: g[0].append(parola)
+        if nota and nota not in g[1]: g[1].append(nota)
+    chiavi_g = {}   # chiave -> destinazioni, nell'ordine del file
+    for dest in gruppi:
+        chiavi_g.setdefault(chiave_di(dest), []).append(dest)
+    h = ['<p><b>Sinonimi</b> della ricerca veloce, <b>divisi per chiave</b>: il progetto a cui si riferiscono, con il numero '
+         'del livello (<code>05 COND</code> condominio, <code>98 TARGET</code>; <code>99 PROG</code> RUST e PROGETTO RUST per regole, SERVIZI e programma, '
+         'divisa con i numeri dei capitoli delle regole: <code>99.1</code> NAVIGATORE, <code>99.2</code> PROCESSO, ... <code>99.0</code> GENERALE). '
+         'Ogni parola della riga porta allo stesso punto; nella casella in alto a sinistra della mappa si trovano anche con il '
+         'numero o il nome della chiave (<code>05</code>, <code>condominio</code>, <code>rust</code>). '
+         '<b>Doppio clic su una riga</b> = si va alla destinazione. Letti da <code>01_MAPPE\\parole_chiave.csv</code>: '
+         'un sinonimo nuovo si aggiunge solo l&igrave;; la chiave si ricava da dove porta. Pagina <b>generata</b>.</p>',
+         '<p><input type="search" placeholder="cerca: parola, numero (05) o chiave (condominio, rust)" oninput="%s" class="filtro"></p>' % html.escape(cerca),
+         '<table id="tab-sinonimi"><thead><tr><th style="width:60px">N.</th><th style="width:28%%">Dove porta (doppio clic)</th>'
+         '<th>Sinonimi (chiavi di ricerca)</th><th style="width:28%%">Descrizione</th></tr></thead><tbody>']
+    for (num, sigla, nome) in sorted(chiavi_g):
+        etichetta = '%s %s · %s' % (num, sigla, nome)
+        # riga della chiave: in grassetto; resta visibile con il filtro se il filtro è sulla chiave
+        h.append('<tr class="sn" style="background:var(--bg);font-weight:bold"><td>%s</td><td colspan="3">%s</td></tr>' % (
+            num, html.escape(etichetta)))
+        for n, dest in enumerate(chiavi_g[(num, sigla, nome)], 1):
+            chiavi_d, note = gruppi[dest]
+            i, _, tab = dest.partition('@')
+            if i.startswith('_s_'):
+                titolo = 'SERVIZI › ' + titoli.get(i, i)
+            else:
+                titolo = ' › '.join(i.split('/'))
+            if tab:
+                titolo += ' › ' + tab.lstrip('~').replace('-', ' ')
+            h.append('<tr class="sn" style="cursor:pointer" title="doppio clic: %s" ondblclick="location.hash=\'%s\'">'
+                     '<td>%s.%d</td><td><a href="#%s"><b>%s</b></a><br><span class="mut">%s</span></td><td>%s</td><td>%s</td></tr>' % (
+                         html.escape(titolo), html.escape(dest), num, n, html.escape(dest), html.escape(titolo), html.escape(etichetta),
+                         ' &middot; '.join('<code>%s</code>' % html.escape(x) for x in chiavi_d), html.escape('; '.join(note))))
+    h += ['</tbody></table>', '<p class="mut">%d chiavi, %d destinazioni, %d sinonimi.</p>' % (len(chiavi_g), len(gruppi), len(parole))]
+    return '\n'.join(h)
 
 def pagina_riferimenti(ind):
     h = ['<p>Tabella di riferimento: ogni menu e sottomenu con le sue parole chiave. La casella in alto a sinistra cerca qui dentro. Le parole scelte a mano stanno in <code>01_MAPPE\\parole_chiave.csv</code>.</p>',
@@ -1184,12 +1251,14 @@ def home_generale():
          '<table><thead><tr><th>Menu</th><th>Descrizione</th></tr></thead><tbody>']
     for i in top_ids:
         h.append('<tr><td><a href="#%s">%s</a></td><td>%s</td></tr>' % (i, i, html.escape(byid[i]['d'])))
-    h.append('<tr><td><a href="#_servizi">SERVIZI</a></td><td>TODO, DONE, CLAUDE, NAVIGATORE, README, piano, indici, INDICE PER ARGOMENTO, SQLite, EGUI_CUSTOM, CLIPPY, REGOLE, DOCUMENTAZIONE CODICE RUST, catalogo, riferimenti</td></tr></tbody></table>')
+    h.append('<tr><td><a href="#_servizi">SERVIZI</a></td><td>TODO, DONE, CLAUDE, NAVIGATORE, README, piano, indici, INDICE PER ARGOMENTO, SQLite, EGUI_CUSTOM, CLIPPY, REGOLE, DOCUMENTAZIONE CODICE RUST, catalogo, riferimenti, SINONIMI</td></tr></tbody></table>')
     return '\n'.join(h)
 
 # --- generale
 ind_gen = costruisci_indice(top_ids, True)
 servizi.append(('_s_rif', 'RIFERIMENTI', 'tabella di riferimento: menu, sottomenu e parole chiave', pagina_riferimenti(ind_gen)))
+# in fondo ai SERVIZI la griglia numerata dei sinonimi (utente, 2026-12-20)
+servizi.append(('_s_sinonimi', 'SINONIMI', DESC_SINONIMI, pagina_sinonimi()))
 serv_dati = [{'id': s[0], 't': s[1], 'd': s[2], 'pagina': s[3]} for s in servizi]
 scrivi(USCITA, 'MAPPA - RUST_PROJECT', ordine, top_ids + ['_servizi'], home_generale(), ind_gen, serv_dati)
 

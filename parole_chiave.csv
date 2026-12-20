@@ -86,6 +86,36 @@ elenco repository;_s_nomi@~elenco-repository;sinonimo di apri elenco repository 
 mappa nomi;_s_nomi;pagina NOMI CERTI della mappa (regola 4.6.15)
 mappa regole;_s_regole;sinonimo di apri regole: tabella numerata di tutte le regole
 nomi certi;_s_regole;sinonimo di apri regole: tabella numerata di tutte le regole
-sinonimi;_s_nomi@~sinonimi;griglia dei sinonimi della casella combinata (regola 4.6.16)
-griglia sinonimi;_s_nomi@~sinonimi;griglia dei sinonimi della casella combinata (regola 4.6.16)
-apri griglia sinonimi;_s_nomi@~sinonimi;griglia dei sinonimi della casella combinata (regola 4.6.16)
+sinonimi;_s_sinonimi;griglia numerata dei sinonimi (regola 4.6.16)
+griglia sinonimi;_s_sinonimi;griglia numerata dei sinonimi (regola 4.6.16)
+apri griglia sinonimi;_s_sinonimi;griglia numerata dei sinonimi (regola 4.6.16)
+apri sinonimi;_s_sinonimi;griglia numerata dei sinonimi (regola 4.6.16)
+tabella sinonimi;_s_sinonimi;griglia numerata dei sinonimi (regola 4.6.16)
+sinonimo;_s_sinonimi;griglia numerata dei sinonimi (regola 4.6.16)
+cosa va su github;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: GitHub, salvataggi e ufficio
+ufficio;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: cosa serve in ufficio
+salvataggio rust per l'ufficio;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+cartelle necessarie per l'ufficio con rust;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+rust dati necessari su github;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+db rust sqlite;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+codice rust ufficio;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+cartelle necessarie per rust;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+progetto rust dati utili;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+cosa portare in ufficio;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+rust in ufficio;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+salvataggio rust;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+file per l'ufficio;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: sinonimo per il salvataggio di Rust e l'ufficio
+dati che rimangono nei sorgenti casa;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: cosa resta solo a casa (Access, salvataggi, log, build)
+dati che restano a casa;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: cosa resta solo a casa (Access, salvataggi, log, build)
+file solo a casa;97_REGOLE@REGOLE~2-9-cosa-va-su-github-nei-salvataggi-e-in-ufficio;regola 2.9: cosa resta solo a casa (Access, salvataggi, log, build)
+target;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+targe;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+98_target;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+98 target;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+build;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+compilazione;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+eseguibili;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+archivi di compilazione;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+archivi a casa;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+build solo a casa;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+cargo build;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
