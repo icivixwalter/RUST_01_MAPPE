@@ -16,6 +16,9 @@ import csv, datetime, html, json, re, sys, unicodedata
 from pathlib import Path
 
 RADICE = Path(__file__).resolve().parent.parent
+sys.dont_write_bytecode = True   # niente __pycache__ in BAT
+sys.path.insert(0, str(RADICE / 'BAT'))
+import TODO_ACCESI   # lettura delle scadenze, la stessa di /todo e del navigatore (regola 2.5.5)
 CARTELLA_MP = Path(__file__).resolve().parent
 USCITA = CARTELLA_MP / 'MAPPA_GENERALE.html'
 STAMP = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
@@ -36,7 +39,7 @@ def avviso(m):
 
 # stessi colori delle schede di Windows Terminal (BAT\AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1)
 COLORI = {'01': '#828282', '02': '#8D6E63', '03': '#F2C94C', '04': '#27AE60', '05': '#F2994A', '06': '#2F80ED',
-          '07': '#9B51E0', '08': '#F06292', '09': '#56CCF2', '96': '#BDBDBD', '97': '#4F4F4F', '98': '#795548', '99': '#16A085'}
+          '07': '#9B51E0', '08': '#F06292', '09': '#56CCF2', '10': '#C0CA33', '50': '#283593', '94': '#00838F', '95': '#AD1457', '96': '#BDBDBD', '97': '#4F4F4F', '98': '#795548', '99': '#16A085'}
 COLORE_SERVIZI = '#37474f'
 DESC_TOP = {'01_MAPPE': 'mappa HTML', '02_BASE': 'librerie comuni', '03_CODICI': 'catalogo dei codici',
             '96_LIB': 'librerie di servizio', '97_REGOLE': 'regole in dettaglio', '95_HASH': 'file hash di controllo (impronta del progetto)', '98_TARGET': 'build di Cargo (fuori da git)', '99_PROG': 'PROGRAMMA GENERALE e consegna al cliente'}
@@ -161,6 +164,9 @@ if pc.exists():
     with open(pc, encoding='utf-8-sig', newline='') as f:
         for r in csv.DictReader(f, delimiter=';'):
             if r.get('Parola') and r.get('Destinazione'):
+                if any(x[0] == r['Parola'].strip().lower() for x in parole):   # un sinonimo = un solo menu (regola 4.6.16)
+                    avviso('parole_chiave.csv: sinonimo doppio "%s"' % r['Parola'])
+                    continue
                 parole.append((r['Parola'].strip().lower(), r['Destinazione'].strip(), (r.get('Nota') or '').strip()))
 
 def colore(rel):
@@ -236,8 +242,86 @@ def scheda(dirp, rel, riga, figli):
     if fl: h.append('<h3>File</h3><p class="mut">%s</p>' % html.escape('  '.join(fl)))
     return '\n'.join(h)
 
+def nome_scheda(titolo, massimo=34):
+    """Nome breve di una scheda della guida: il titolo '### ' senza segni markdown, accorciato (va anche nel link #...@scheda)."""
+    t = re.sub(r'[`*@~]', '', titolo).strip()
+    return t if len(t) <= massimo else t[:massimo - 1].rstrip() + '…'
+
+def guida_in_pagine(dirp, rel):
+    """Guida alla costruzione PROGETTO_<COD>.md divisa in pagine (richiesta dell'utente, 2026-12-20, regola 2.8.8): sotto il
+    livello un menu GUIDA PROGETTO con la griglia delle sezioni; ogni sezione '## ' è una pagina del menu, con la griglia
+    delle sue parti e una scheda per ogni '### '. Restituisce l'id del menu (o None) e aggiunge i nodi a `ordine` e `nodi`.
+    I nodi sono 'virtuali' (virt): non sono cartelle, quindi non entrano negli indici TODO e DONE né nella tabella dei menu."""
+    f = next(iter(unici(dirp, 'PROGETTO_*')), None)
+    if f is None: return None
+    t = leggi(f).replace('\r\n', '\n')
+    sezioni = [(m.group(1).strip(), m.group(2)) for m in re.finditer(r'(?ms)^## ([^\n]*)\n(.*?)(?=^## |\Z)', t)]
+    if not sezioni: return None
+    gid = rel + '/GUIDA'
+    def nodo_virt(nid, titolo, desc, s, docs, figli):
+        nodi[nid] = {'t': titolo, 'd': desc}
+        n = {'id': nid, 't': titolo, 'd': desc, 'c': colore(rel), 'tipo': 'livello', 'f': figli, 'docs': docs,
+             'stato': '', 'crate': '', 'p': str(dirp), 'virt': True, 's': s}
+        ordine.append(n)
+    righe_griglia, figli = [], []
+    for k, (tit, corpo) in enumerate(sezioni, 1):
+        sid = '%s/%02d' % (gid, k)
+        parti = [(m.group(1).strip(), m.group(2)) for m in re.finditer(r'(?ms)^### ([^\n]*)\n(.*?)(?=^### |\Z)', corpo)]
+        testa = re.split(r'(?m)^### ', corpo, maxsplit=1)[0]
+        docs = [[nome_scheda(pt), md('### ' + pt + '\n' + pc)] for pt, pc in parti]
+        s = md(testa)
+        if parti:
+            s += '<h3>Pagine di questa sezione</h3><table><thead><tr><th>N.</th><th>Scheda</th></tr></thead><tbody>%s</tbody></table>' % ''.join(
+                '<tr><td>%d</td><td><a href="#%s@%s">%s</a></td></tr>' % (j, sid, html.escape(d[0]), inline(pt)) for j, ((pt, _), d) in enumerate(zip(parti, docs), 1))
+        nodo_virt(sid, re.sub(r'[`*]', '', tit), '', s, docs, [])
+        figli.append(sid)
+        righe_griglia.append('<tr><td>%02d</td><td><a href="#%s"><b>%s</b></a></td><td>%s</td></tr>' % (
+            k, sid, inline(tit), ' &middot; '.join('<a href="#%s@%s">%s</a>' % (sid, html.escape(d[0]), html.escape(d[0])) for d in docs) or '<span class="mut">una pagina</span>'))
+    intro = t.split('\n## ', 1)[0] if not t.startswith('## ') else ''
+    s = ('<p class="mut">Guida <code>%s</code> divisa in pagine: a sinistra una voce per sezione, in ogni pagina una scheda per parte. '
+         'Tutta la guida in una pagina sola: scheda <a href="#%s@GUIDA PROGETTO">GUIDA PROGETTO</a> del livello. Si modifica solo il file <code>.md</code>.</p>' % (html.escape(f.name), rel)
+         + md(intro) + '<h3>Griglia della guida</h3><table><thead><tr><th>N.</th><th>Sezione (pagina)</th><th>Schede</th></tr></thead><tbody>%s</tbody></table>' % ''.join(righe_griglia))
+    nodo_virt(gid, 'GUIDA PROGETTO', f.stem, s, [], figli)
+    return gid
+
+def menu_in_mappa(dirp, rel):
+    """Micro-menu del livello dal suo MENU.csv: le funzioni e le stampe proprie del livello (e dei suoi micro). Richiesta
+    dell'utente (2026-12-20): funzioni e stampe in un solo posto (il file MENU.csv), lette sia dalla barra del programma
+    (caselle combinate ⚙ Funzioni e 🖶 Stampe) sia dalla mappa. Crea un nodo virtuale MICRO-MENU con la griglia delle voci
+    spiegate; restituisce il suo id, o None se non c'è MENU.csv. Si modifica solo il file MENU.csv (regola 2.8, 3.8)."""
+    f = dirp / 'MENU.csv'
+    if not f.is_file(): return None
+    righe = [r for r in leggi(f).replace('\r\n', '\n').split('\n') if r.strip()]
+    funzioni, stampe = [], []
+    for r in righe[1:]:
+        campi = r.split(';')
+        if len(campi) < 3: continue
+        tipo, codice, titolo = campi[0].strip().upper(), campi[1].strip(), campi[2].strip()
+        aiuto = campi[3].strip() if len(campi) > 3 else ''
+        if not codice or not titolo: continue
+        if tipo == 'FUNZIONE': funzioni.append((codice, titolo, aiuto))
+        elif tipo == 'STAMPA': stampe.append((codice, titolo, aiuto))
+    if not funzioni and not stampe: return None
+    mid = rel + '/MENU'
+    def griglia(voci, intest):
+        if not voci: return ''
+        corpo = ''.join('<tr><td><b>%s</b></td><td><code>%s</code></td><td>%s</td></tr>' % (
+            inline(t), html.escape(c), inline(a)) for c, t, a in voci)
+        return ('<h3>%s</h3><table><thead><tr><th>Voce</th><th>Codice</th><th>A cosa serve</th></tr></thead><tbody>%s</tbody></table>' % (intest, corpo))
+    s = ('<p class="mut">Menu del livello dal file <code>MENU.csv</code>: nel programma generale diventano le caselle combinate '
+         '<b>&#9881; Funzioni</b> e <b>&#128438; Stampe</b> nella barra in alto, quando scegli questo livello o un suo micro. '
+         'Si modifica solo il file <code>MENU.csv</code> (un solo posto).</p>' + griglia(funzioni, '&#9881; Funzioni') + griglia(stampe, '&#128438; Stampe'))
+    nodi[mid] = {'t': 'MICRO-MENU', 'd': 'funzioni e stampe del livello'}
+    ordine.append({'id': mid, 't': 'MICRO-MENU', 'd': 'funzioni e stampe del livello', 'c': colore(rel), 'tipo': 'livello',
+                   'f': [], 'docs': [], 'stato': '', 'crate': '', 'p': str(dirp), 'virt': True, 's': s})
+    return mid
+
 def costruisci(dirp, rel):
+    guida = guida_in_pagine(dirp, rel) if rel else None
+    menu_m = menu_in_mappa(dirp, rel) if rel else None
     figli = [costruisci(d, d.name if rel == '' else rel + '/' + d.name) for d in sottocartelle(dirp, rel)]
+    if menu_m: figli.insert(0, {'id': menu_m})
+    if guida: figli.insert(0, {'id': guida})
     riga = catalogo.get(rel)
     nodo = {'id': rel, 't': rel.split('/')[-1], 'd': nodi[rel]['d'], 'c': colore(rel), 'tipo': 'livello',
             'f': [f['id'] for f in figli], 'docs': documenti(dirp, rel), 'stato': (riga['Stato'] if riga else ''),
@@ -257,10 +341,25 @@ log('livelli e micro nella mappa: %d (progetti di primo livello: %d)' % (len(ord
 def pagina_riga(rif, titolo, f):
     return (rif, titolo, f)
 
+def tabella_urgenti():
+    """Voci dei TODO con [SCADE ...] o [URGENTE] di tutti i livelli, dalla più urgente (regola 2.5.5)."""
+    voci = [v for v in TODO_ACCESI.raccogli() if v['gruppo'] != 'attivo']
+    h = ['<h3>Scadenze e urgenze (al %s)</h3>' % datetime.date.today().strftime('%d/%m/%Y')]
+    if not voci:
+        return h + ['<p class="mut">Nessuna. Si segna all\'inizio di una voce del TODO: <code>[SCADE AAAA-MM-GG]</code> o <code>[URGENTE]</code>.</p>']
+    titoli_gruppi = dict(TODO_ACCESI.GRUPPI)
+    h.append('<table><thead><tr><th>Urgenza</th><th>Scadenza</th><th>Livello</th><th>Attività</th></tr></thead><tbody>')
+    for v in voci:
+        rif = '_s_todo' if v['livello'] == TODO_ACCESI.GENERALE else v['livello'] + '@TODO'
+        h.append('<tr><td>%s</td><td>%s</td><td><a href="#%s">%s</a></td><td>%s</td></tr>' % (
+            titoli_gruppi[v['gruppo']], TODO_ACCESI.quando(v), rif, html.escape(v['livello']), inline(v['testo'])))
+    return h + ['</tbody></table>']
+
 def indice_todo():
     h = ['<p>Attività in corso e prossimo passo di ogni livello (da <code>TODO.md</code> e <code>TODO_&lt;cartella&gt;.md</code>).</p>',
+         *tabella_urgenti(), '<h3>Tutti i livelli</h3>',
          '<table><thead><tr><th>Livello</th><th>Attive</th><th>Prossimo da fare</th></tr></thead><tbody>']
-    elenco = [('_s_todo', 'RUST_PROJECT (generale)', RADICE)] + [(n['id'] + '@TODO', n['t'], Path(n['p'])) for n in ordine]
+    elenco = [('_s_todo', 'RUST_PROJECT (generale)', RADICE)] + [(n['id'] + '@TODO', n['t'], Path(n['p'])) for n in ordine if not n.get('virt')]
     for rif, titolo, d in elenco:
         f = file_livello(d, 'TODO')
         if not f.exists(): continue
@@ -276,7 +375,7 @@ def indice_todo():
 
 def indice_done():
     h = ['<p>Ultime voci di <code>DONE.md</code> e <code>DONE_&lt;cartella&gt;.md</code> di ogni livello.</p>']
-    elenco = [('_s_done', 'RUST_PROJECT (generale)', RADICE)] + [(n['id'] + '@DONE', n['t'], Path(n['p'])) for n in ordine]
+    elenco = [('_s_done', 'RUST_PROJECT (generale)', RADICE)] + [(n['id'] + '@DONE', n['t'], Path(n['p'])) for n in ordine if not n.get('virt')]
     for rif, titolo, d in elenco:
         f = file_livello(d, 'DONE')
         if not f.exists(): continue
@@ -300,9 +399,14 @@ def pannello_catalogo():
             link, r['Livello'], r['IdPadre'] or '-', html.escape(r['NomeEsteso']), html.escape(r['Cartella']), r['Crate'], repo_di(r), r['Stato']))
     return '\n'.join(h + ['</tbody></table>'])
 
+def nome_su_github(r):
+    """Nome della repository di un macro: RUST_<livello>_<codice>; 94_CRAT ha un trattino finale (regola 7.5.6)."""
+    nome = 'RUST_%s_%s' % (r['Livello'], r['Codice'])
+    return nome + '-' if nome == 'RUST_94_CRAT' else nome
+
 def repo_di(r):
     # repository GitHub di una riga del catalogo: un macro ha la sua, un micro sta dentro quella del suo macro (decisione del 2026-12-16)
-    if not r['IdPadre']: return '<code>RUST_%s_%s</code>' % (r['Livello'], r['Codice'])
+    if not r['IdPadre']: return '<code>%s</code>' % nome_su_github(r)
     mac = next((x for x in righe_cat if x['Cartella'] == r['Cartella'].split('\\')[0]), None)
     return ('dentro <code>RUST_%s_%s</code>' % (mac['Livello'], mac['Codice'])) if mac else '-'
 
@@ -317,31 +421,44 @@ def origin_di(cartella):
 
 # repository PRIVATE per intero (97_REGOLE\\REGOLE.md, regola 6.3; decisione dell'utente del 2026-12-19:
 # i dati SQLite stanno in RUST_50_SQLI, privata, invece che in una repository a parte)
-REPO_PRIVATE = {'RUST_50_SQLI'}
+REPO_PRIVATE = {'RUST_PROJECT', 'RUST_10_CLN', 'RUST_50_SQLI', 'RUST_94_CRAT-'}
+
+# attività in sintesi delle repository fuori dal catalogo dei codici (le altre la prendono da NomeEsteso)
+ATTIVITA_REPO = {'': 'Radice: regole, navigatore, script BAT, TODO e DONE', '01_MAPPE': 'Generatore delle mappe HTML e sinonimi',
+                 '03_CODICI': 'Catalogo dei codici e degli oggetti Access', '95_HASH': 'Impronta dei file, per controllare la copia in ufficio',
+                 '99_PROG': 'Programma generale e consegna al cliente'}
 
 def scrivi_repository_md():
-    """Elenco delle repository su GitHub, in ordine alfabetico, in REPOSITORY_GITHUB.md della radice (richiesta
-    dell'utente, 2026-12-19): nome = indirizzo di origin, letto dai .git della radice e delle cartelle di primo livello.
-    File generato: non si modifica a mano; si riscrive solo se cambia."""
+    """Griglia delle repository su GitHub in REPOSITORY_GITHUB.md della radice (richiesta dell'utente, 2026-12-19; griglia
+    dal 2026-12-24): NRO (il livello, 0 = radice), CODICE, HTTPS (origin letto dai .git), VISIBILITA, ATTIVITA. Un macro del
+    catalogo senza .git compare come DA CREARE. File generato: si riscrive solo se cambia.
+    Restituisce le righe (nro, codice, cartella, nome, indirizzo, visibilità, attività)."""
+    macro = {r['Cartella']: r for r in righe_cat if not r['IdPadre']}
     righe = []
-    for d in [RADICE] + sorted(x for x in RADICE.iterdir() if x.is_dir()):
-        o = origin_di('' if d == RADICE else d.name)
-        if o:
-            nome = o.rstrip('/').split('/')[-1]
-            nome = nome[:-4] if nome.endswith('.git') else nome
-            righe.append('%-24s = %s%s' % (nome, o, '   (privata)' if nome in REPO_PRIVATE else ''))
+    for c in [''] + sorted(x.name for x in RADICE.iterdir() if x.is_dir()):
+        o = origin_di(c)
+        if not o and c not in macro:
+            continue
+        nome = re.sub(r'\.git$', '', o.rstrip('/').split('/')[-1]) if o else nome_su_github(macro[c])
+        righe.append((int(c[:2]) if c else 0, c[3:] if c else 'RADICE', c, nome, o or '',
+                      'DA CREARE' if not o else 'PRIVATA' if nome in REPO_PRIVATE else 'pubblica',
+                      ATTIVITA_REPO.get(c) or macro[c]['NomeEsteso']))
     righe.sort()
+    pagina = lambda o: re.sub(r'\.git$', '', o)
     testo = '\r\n'.join(['# REPOSITORY SU GITHUB', '',
         'File generato da `01_MAPPE\\genera_mappe.py` a ogni rigenerazione della mappa: non si modifica a mano.',
-        'Repository in ordine alfabetico, con l\'indirizzo di `origin` letto dai `.git` locali (regola 2.1 Git).',
-        'Chiave di ricerca: **`apri elenco repository`**; in Sublime: `$Elenco$Repository`.',
+        'NRO = numero del livello (0 = radice). Indirizzo di `origin` letto dai `.git` locali (regola 2.1 Git); clic = pagina su GitHub (le private solo con il proprio accesso).',
+        'Chiave di ricerca: **`apri elenco repository`**; in Sublime: `$Elenco$Repository`. Nel browser: mappa generale, SERVIZI > NOMI CERTI.',
         'codice----->$Repository$github_$Elenco$Repository_(questo è l\'elenco repository)', '',
-        '```text'] + righe + ['```', '', '**Per aprire questa tabella:** `apri elenco repository` · `apri file .git` · `apri elenco file .git`', ''])
+        '| NRO | CODICE | HTTPS | VISIBILITÀ | ATTIVITÀ |', '|---:|---|---|---|---|']
+        + ['| %d | %s | %s | %s | %s |' % (n, cod, '[%s](%s)' % (pagina(o), pagina(o)) if o else nome + ' (non ancora su GitHub)', vis, att)
+           for n, cod, _c, nome, o, vis, att in righe]
+        + ['', '**Per aprire questa tabella:** `apri elenco repository` · `apri file .git` · `apri elenco file .git`', ''])
     f = RADICE / 'REPOSITORY_GITHUB.md'
     if not f.exists() or f.read_bytes().decode('utf-8') != testo:
         f.write_text(testo, encoding='utf-8', newline='')
         print('Scritto %s' % f)
-    return [(x.split('=', 1)[0].strip(), x.split('=', 1)[1].split('   (')[0].strip(), x.endswith('(privata)')) for x in righe]
+    return righe
 
 def ignorati_da_git(rel):
     """Cio' che la repository della cartella `rel` ('.' = radice) tiene fuori da GitHub, letto da git:
@@ -411,7 +528,7 @@ def pagina_git():
     for r in righe_cat:
         if r['IdPadre']: continue   # i micro stanno nella repository del loro macro
         dentro = [x['Codice'] for x in righe_cat if x['Cartella'].startswith(r['Cartella'] + '\\')]
-        righe.append(('RUST_%s_%s' % (r['Livello'], r['Codice']), 'macro' + (' (micro dentro: %s)' % ', '.join(dentro) if dentro else ''), r['Cartella'].replace('\\', '/'), r['Cartella'].replace('\\', '/')))
+        righe.append((nome_su_github(r), 'macro' + (' (micro dentro: %s)' % ', '.join(dentro) if dentro else ''), r['Cartella'].replace('\\', '/'), r['Cartella'].replace('\\', '/')))
     t = ['<p>Una repository per ogni macro, con dentro i suoi micro (decisione del 2026-12-16), piu\' la radice e i servizi. Tutte si chiamano <code>RUST_...</code> (regola del prefisso). Lo stato qui sotto e\' letto dal disco quando si genera la mappa (<code>.git</code> presente, <code>origin</code> impostato), non dice se il push e\' stato fatto.</p>',
          '<table><thead><tr><th>Repository</th><th>Tipo</th><th>Cartella</th><th>Repository locale</th><th>origin</th></tr></thead><tbody>']
     n_loc = 0
@@ -434,6 +551,7 @@ def tabella_menu(ids, prof=0):
     h = []
     for i in ids:
         n = byid[i]
+        if n.get('virt'): continue   # pagine della guida: non sono menu di cartelle
         h.append('<tr><td style="padding-left:%dpx"><span class="pall" style="background:%s;display:inline-block"></span> <a href="#%s">%s</a></td><td>%s</td><td><code>%s</code></td><td>%s</td><td>%s</td></tr>' % (
             10 + prof * 18, n['c'], n['id'], html.escape(n['t']), html.escape(n['d']), n['crate'], n['stato'] or '', ' '.join('<a href="#%s@%s">%s</a>' % (n['id'], d[0], d[0]) for d in n['docs'])))
         h.append(tabella_menu(n['f'], prof + 1))
@@ -456,6 +574,9 @@ def pagina_navigatore():
         avviso('BAT\\NAVIGATORE.ps1 non trovato')
         return '<p class="mut">BAT\\NAVIGATORE.ps1 non trovato.</p>'
     testo_script = leggi(f)
+    # l'elenco interno di CERCA (regola 1.5.6) deve conoscere ogni cartella del catalogo
+    for c_ in catalogo:
+        if ';%s;' % c_.replace('/', '\\') not in testo_script: avviso('NAVIGATORE: %s manca in $ElencoCerca (voce F CERCA, regola 1.5.6)' % c_)
     righe = testo_script.split('\n')
     conferma_si = bool(re.search(r'^\$ConfermaSI\s*=\s*\$true', testo_script, re.M))   # interruttore dello script
     def idx(pat, da=0):
@@ -745,7 +866,67 @@ servizio_da_file('_s_readme', 'README_RUST_PROJECT', 'il README generale', 'READ
 servizio_da_file('_s_piano', 'PIANO', 'piano di progetto e decisioni', 'PIANO_PROGETTO_RUST.md')
 servizi.append(('_s_itodo', 'INDICE TODO', 'attività di tutti i livelli', indice_todo()))
 servizi.append(('_s_idone', 'INDICE DONE', 'ultime cose fatte', indice_done()))
-servizio_da_sezione('_s_sqlite', 'SQLITE', 'database SQLite dei micro Rust (livello 50, proposta)', '97_REGOLE/REGOLE.md', '6 SQLITE')
+# che cosa contiene ogni database SQLite: l'unica cosa scritta a mano della mappa dei database (un file nuovo senza descrizione è un avviso)
+DESCRIZIONI_SQLITE = {
+    '04_CASA': 'Casa: rate TARI del micro Rust 04_TARI',
+    '05_COND': 'Condominio: soggetti, unità, titolarità, millesimi, preventivo, riparto, mastro',
+    '08_LOTT': 'Lotto per il programma Rust: estrazioni, schedine, definizioni; delle combinazioni solo quelle con scelte o note',
+    'CASSAFORTE_10_PASS': 'Password: ogni voce tutta cifrata',
+}
+GH_AVVISO, GH_LIMITE = 50, 100   # MB per file: da 50 GitHub avvisa, oltre 100 rifiuta (regola 6.3.4)
+def mappa_database():
+    """Mappa dei database di 50_SQLI\\DATI: contenuto, peso di adesso, se vanno su GitHub (lo dice git) e quanto manca al limite."""
+    import sqlite3, subprocess
+    liv = RADICE / '50_SQLI'; dati = liv / 'DATI'
+    def su_git(p):   # False = escluso dal .gitignore
+        try:
+            return subprocess.run(['git', '-C', str(liv), 'check-ignore', '-q', str(p)], capture_output=True, timeout=20).returncode != 0
+        except (OSError, subprocess.SubprocessError):
+            return True
+    def semaforo(mb, git):
+        if mb >= GH_LIMITE: testo, colore = 'OLTRE IL LIMITE', '#c62828'
+        elif mb >= GH_AVVISO: testo, colore = 'ATTENZIONE', '#e07b00'
+        else: testo, colore = 'OK', '#2e7d32'
+        if not git: testo, colore = 'escluso', '#667'
+        return '<b style="color:%s">%s</b><br><span class="mut">%.1f%% del limite</span>' % (colore, testo, mb * 100 / GH_LIMITE)
+    def num(x, dec=0): return ('{:,.%df}' % dec).format(x).replace(',', '_').replace('.', ',').replace('_', '.')
+    righe = []
+    presenti = {p.stem: p for p in sorted(dati.glob('*.sqlite'))}
+    for nome in sorted(set(DESCRIZIONI_SQLITE) | set(presenti)):
+        p = presenti.get(nome); file = 'DATI\\%s.sqlite' % nome
+        if nome not in DESCRIZIONI_SQLITE: avviso('50_SQLI: %s.sqlite senza descrizione (DESCRIZIONI_SQLITE in genera_mappe.py)' % nome)
+        desc = html.escape(DESCRIZIONI_SQLITE.get(nome, 'da descrivere'))
+        git = su_git(dati / (nome + '.sqlite')); si = '<b>SÌ</b>' if git else '<b>NO</b>, resta solo sul PC'
+        if p is None:
+            righe.append((file, desc, '-', '-', si, 'non presente su questo PC')); continue
+        mb = p.stat().st_size / 1048576; micro = {}
+        try:
+            c = sqlite3.connect(p.as_uri() + '?mode=ro', uri=True)
+            for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
+                m = micro.setdefault(t.split('_TB')[0], [0, 0]); m[0] += 1
+                m[1] += c.execute('SELECT count(*) FROM "%s"' % t.replace('"', '""')).fetchone()[0]
+            c.close(); tab = '<br>'.join('%s: %d tab., %s righe' % (html.escape(k), v[0], num(v[1])) for k, v in sorted(micro.items()))
+        except sqlite3.Error as e:
+            tab = 'non leggibile'; avviso('50_SQLI: %s non leggibile: %s' % (p.name, e))
+        if git and mb >= GH_AVVISO: avviso('50_SQLI: %s pesa %.0f MB (limite di GitHub: %d MB per file)' % (p.name, mb, GH_LIMITE))
+        righe.append((file, desc, tab, num(mb, 2), si, semaforo(mb, git)))
+    for d in sorted(x for x in dati.iterdir() if x.is_dir()) if dati.is_dir() else []:   # dati in CSV: il limite vale per il singolo file
+        tutti = [x for x in d.rglob('*') if x.is_file()]
+        if not tutti: continue
+        g = max(tutti, key=lambda x: x.stat().st_size); mb = g.stat().st_size / 1048576; git = su_git(g)
+        if git and mb >= GH_AVVISO: avviso('50_SQLI: %s pesa %.0f MB (limite di GitHub: %d MB per file)' % (g.name, mb, GH_LIMITE))
+        righe.append(('DATI\\%s' % d.name, 'Tutti i dati in CSV, con i proprietari Access vuoti e i gestori (regola 5.2.12)', '%d tabelle in CSV<br>file più grande: %s, %s MB' % (
+            sum(x.name.startswith('P') and x.suffix == '.csv' for x in tutti), html.escape(g.name), num(mb, 2)),
+            num(sum(x.stat().st_size for x in tutti) / 1048576, 2), '<b>SÌ</b>' if git else '<b>NO</b>', semaforo(mb, git)))
+    return ('<h2 id="mappa-database">MAPPA DEI DATABASE SQLITE</h2><p>Limite di GitHub: <b>%d MB per file</b>; da %d MB la mappa segnala ATTENZIONE. '
+            'Tutto va nella repository <b>privata</b> <code>RUST_50_SQLI</code>. Pesi, righe e stato si rileggono a ogni rigenerazione della mappa.</p>'
+            '<table><thead><tr><th>NRO</th><th>Database</th><th>Che cosa contiene</th><th>Micro e tabelle</th><th>Peso (MB)</th><th>GitHub</th><th>Limite</th></tr></thead><tbody>' % (GH_LIMITE, GH_AVVISO)
+            + ''.join('<tr><td>%d</td><td><code>%s</code></td><td>%s</td><td>%s</td><td style="text-align:right">%s</td><td>%s</td><td>%s</td></tr>' % ((n, html.escape(r[0])) + r[1:]) for n, r in enumerate(righe, 1))
+            + '</tbody></table>')
+servizio_da_sezione('_s_sqlite', 'SQLITE', 'database SQLite dei micro Rust (livello 50): contenuto, peso, quali vanno su GitHub', '97_REGOLE/REGOLE.md', '6 SQLITE')
+servizi[-1] = servizi[-1][:3] + (mappa_database() + servizi[-1][3],)
+servizio_da_sezione('_s_servizi_utili', 'SERVIZI UTILI da mantenere', 'servizi di Windows da non chiudere mai: a cosa servono (regola 2.5.6)', 'TODO.md', 'SERVIZI UTILI da mantenere')
+servizio_da_file('_s_crate_di_base', 'CRATE DI BASE', 'i crate da cui si costruiscono gli oggetti di tutti i progetti Rust: cosa fanno, come funzionano, come si usano', '94_CRAT/PROGETTO_CRAT.md')
 servizio_da_file('_s_egui', 'EGUI_CUSTOM', 'libreria di componenti grafici egui: elenco dei .md dei componenti con breve descrizione', '96_LIB/EGUI_CUSTOM.md')
 servizio_da_sezione('_s_clippy', 'CLIPPY', 'a cosa serve clippy, il controllore del codice Rust usato nel collaudo', '97_REGOLE/REGOLE.md', 'Clippy')
 
@@ -886,7 +1067,7 @@ def pagina_regole_breve():
 servizi.append(('_s_regole', 'REGOLE', 'panoramica del progetto e tabella numerata delle regole (97_REGOLE\\REGOLE.md): doppio clic = dettaglio', pagina_regole_breve()))
 
 # ---- DOCUMENTAZIONE CODICE RUST: la spiegazione del codice, letta dai commenti //! e /// dei file .rs (97_REGOLE\REGOLE.md, regola 3.4 Commenti)
-CARTELLE_ESCLUSE_RS = {'98_TARGET', 'SALVATAGGI', 'LOG', 'ACCESS', 'BAT', '.git', 'target'}
+CARTELLE_ESCLUSE_RS = {'98_TARGET', 'SALVATAGGI', 'LOG', 'ACCESS', 'BAT', '.git', 'target', '94_CRAT'}   # 94_CRAT: copia di una libreria esterna, non codice nostro
 TIPI_RS = [(r'^(pub(\([^)]*\))? )?(const )?(async )?(unsafe )?fn ', 'funzione'), (r'^(pub(\([^)]*\))? )?struct ', 'struttura'),
            (r'^(pub(\([^)]*\))? )?enum ', 'enumerazione'), (r'^(pub(\([^)]*\))? )?(const|static) ', 'costante'),
            (r'^(pub(\([^)]*\))? )?trait ', 'trait'), (r'^(pub(\([^)]*\))? )?type ', 'tipo'), (r'^(pub(\([^)]*\))? )?mod ', 'modulo'),
@@ -1060,12 +1241,13 @@ def pagina_nomi_certi():
     h += ['</tbody></table>', '<p class="mut">I micro senza <code>.exe</code> sono librerie: si usano dentro <code>programma_generale.exe</code>.</p>',
           chiavi('apri elenco rust.exe', 'apri file rust.exe', 'apri elenco file rust.exe'),
           '<h2 id="h-elenco-repository">ELENCO DELLE REPOSITORY .git (GITHUB)</h2>',
-          '<p class="mut">In ordine alfabetico, indirizzo di <code>origin</code> letto dai <code>.git</code> locali. Clic = pagina su GitHub. Stato locale e push nella pagina <a href="#_s_git">GIT E REPOSITORY</a>.</p>',
-          '<table><thead><tr><th>Repository</th><th>Indirizzo (origin)</th><th>Visibilit&agrave;</th></tr></thead><tbody>']
-    for nome, o, priv in repo:
+          '<p class="mut">NRO = numero del livello (0 = radice). Clic sull\'indirizzo = pagina su GitHub (le private solo con il proprio accesso); clic sul codice = il livello nella mappa. Stato locale e push nella pagina <a href="#_s_git">GIT E REPOSITORY</a>.</p>',
+          '<table><thead><tr><th>NRO</th><th>Codice</th><th>HTTPS</th><th>Visibilit&agrave;</th><th>Attivit&agrave; (in sintesi)</th></tr></thead><tbody>']
+    for n, cod, cartella, nome, o, vis, att in repo:
         url = o[:-4] if o.endswith('.git') else o
-        link = ('<a href="%s" target="_blank" rel="noopener"><b><code>%s</code></b></a>' % (html.escape(url), e(nome))) if url.startswith('http') else '<b><code>%s</code></b>' % e(nome)
-        h.append('<tr><td>%s</td><td><code>%s</code></td><td>%s</td></tr>' % (link, e(o), 'privata' if priv else 'pubblica'))
+        link = ('<a href="%s" target="_blank" rel="noopener">%s</a>' % (html.escape(url), e(url))) if url.startswith('http') else '<code>%s</code> (non ancora su GitHub)' % e(nome)
+        codice = '<a href="#%s"><b>%s</b></a>' % (cartella, e(cod)) if cartella in byid else '<b>%s</b>' % e(cod)
+        h.append('<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (n, codice, link, vis if vis == 'pubblica' else '<b>%s</b>' % vis, e(att)))
     h += ['</tbody></table>', chiavi('apri elenco repository', 'apri file .git', 'apri elenco file .git')]
     # i sinonimi stanno in una pagina sola, SERVIZI › SINONIMI (utente, 2026-12-20): qui solo il rimando
     h += ['<h2 id="h-sinonimi">SINONIMI</h2>',
@@ -1092,7 +1274,7 @@ NOME_RUST = 'RUST, PROGETTO RUST'
 CAPITOLO_DI = {'_s_navigatore': '1', '_s_git': '2', '_s_rif': '2', '99_PROG': '2', '97_REGOLE@PROCESSO': '2',
                '_s_codice': '3', '_s_clippy': '3', '97_REGOLE@RUST': '3',
                '_s_nomi': '4', '_s_catalogo': '4', '_s_sinonimi': '4', '97_REGOLE@NOMI': '4', '97_REGOLE@DIPENDENZE': '4',
-               '97_REGOLE@ACCESS': '5', '_s_sqlite': '6', '_s_egui': '7'}
+               '97_REGOLE@ACCESS': '5', '_s_sqlite': '6', '_s_egui': '7', '_s_crate_di_base': '7'}
 
 def capitolo_rust(dest):
     """(numero, nome) del capitolo di REGOLE.md a cui appartiene una destinazione della chiave 99; ('0', 'GENERALE')
@@ -1170,7 +1352,7 @@ def pagina_sinonimi():
     ogni chiave una riga numerata per destinazione (`05.1`, `05.2`) con i suoi sinonimi e la descrizione, letti da
     01_MAPPE\\parole_chiave.csv (un sinonimo nuovo si aggiunge solo lì). Casella che filtra per parte di parola, numero
     o chiave; clic sul nome o doppio clic sulla riga = si va alla destinazione."""
-    cerca = ("var q=this.value.toLowerCase();document.querySelectorAll('#tab-sinonimi tr.sn').forEach("
+    cerca = ("var q=this.value.toLowerCase();document.querySelectorAll('tr.sn').forEach("
              "function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)<0?'none':''})")
     titoli = {sv[0]: sv[1] for sv in servizi}
     titoli.update({'_s_rif': 'RIFERIMENTI', '_s_sinonimi': 'SINONIMI'})
@@ -1179,6 +1361,11 @@ def pagina_sinonimi():
         g = gruppi.setdefault(dest, ([], []))
         if parola not in g[0]: g[0].append(parola)
         if nota and nota not in g[1]: g[1].append(nota)
+    def menu_di(dest):
+        # percorso del menu a cui porta un sinonimo, come si legge nell'albero della mappa
+        i, _, tab = dest.partition('@')
+        t = 'SERVIZI › ' + titoli.get(i, i) if i.startswith('_s_') else ' › '.join(i.split('/'))
+        return t + (' › ' + tab.lstrip('~').replace('~', ' › ').replace('-', ' ') if tab else '')
     chiavi_g = {}   # chiave -> destinazioni, nell'ordine del file
     for dest in gruppi:
         chiavi_g.setdefault(chiave_di(dest), []).append(dest)
@@ -1190,6 +1377,12 @@ def pagina_sinonimi():
          '<b>Doppio clic su una riga</b> = si va alla destinazione. Letti da <code>01_MAPPE\\parole_chiave.csv</code>: '
          'un sinonimo nuovo si aggiunge solo l&igrave;; la chiave si ricava da dove porta. Pagina <b>generata</b>.</p>',
          '<p><input type="search" placeholder="cerca: parola, numero (05) o chiave (condominio, rust)" oninput="%s" class="filtro"></p>' % html.escape(cerca),
+         '<h2 id="h-griglia">GRIGLIA: NRO, SINONIMO, MENU</h2>',
+         '<p>Il numero o il sinonimo bastano per aprire il menu: in Claude <code>apri repository</code> o <code>apri sinonimo 5</code>; qui clic sul menu o doppio clic sulla riga.</p>',
+         '<table><thead><tr><th style="width:60px">NRO</th><th>SINONIMO</th><th>MENU</th></tr></thead><tbody>',
+         ''.join('<tr class="sn" style="cursor:pointer" ondblclick="location.hash=\'%s\'"><td>%d</td><td><code>%s</code></td><td><a href="#%s">%s</a></td></tr>' % (
+             html.escape(dest), n, html.escape(parola), html.escape(dest), html.escape(menu_di(dest))) for n, (parola, dest, _) in enumerate(parole, 1)),
+         '</tbody></table><h2 id="h-per-chiave">GLI STESSI SINONIMI, DIVISI PER CHIAVE</h2>',
          '<table id="tab-sinonimi"><thead><tr><th style="width:60px">N.</th><th style="width:28%%">Dove porta (doppio clic)</th>'
          '<th>Sinonimi (chiavi di ricerca)</th><th style="width:28%%">Descrizione</th></tr></thead><tbody>']
     for (num, sigla, nome) in sorted(chiavi_g):
@@ -1199,13 +1392,7 @@ def pagina_sinonimi():
             num, html.escape(etichetta)))
         for n, dest in enumerate(chiavi_g[(num, sigla, nome)], 1):
             chiavi_d, note = gruppi[dest]
-            i, _, tab = dest.partition('@')
-            if i.startswith('_s_'):
-                titolo = 'SERVIZI › ' + titoli.get(i, i)
-            else:
-                titolo = ' › '.join(i.split('/'))
-            if tab:
-                titolo += ' › ' + tab.lstrip('~').replace('-', ' ')
+            titolo = menu_di(dest)
             h.append('<tr class="sn" style="cursor:pointer" title="doppio clic: %s" ondblclick="location.hash=\'%s\'">'
                      '<td>%s.%d</td><td><a href="#%s"><b>%s</b></a><br><span class="mut">%s</span></td><td>%s</td><td>%s</td></tr>' % (
                          html.escape(titolo), html.escape(dest), num, n, html.escape(dest), html.escape(titolo), html.escape(etichetta),

@@ -13,7 +13,6 @@ access;97_REGOLE@ACCESS;oggetti Access
 rust;97_REGOLE@RUST;codice Rust
 processo;97_REGOLE@PROCESSO;git, salvataggi, log, navigatore, consegna
 git;_s_git;git, repository, hash e salvataggi
-repository;_s_git;repository RUST_ su GitHub e stato
 github;_s_git;repository RUST_ su GitHub e stato
 commit;_s_git;commit e push collettivi o parziali
 push;_s_git;commit e push collettivi o parziali
@@ -23,7 +22,6 @@ salvataggi;_s_git;salvataggi locali
 navigatore;_s_navigatore;specifiche dei menu del navigatore (tasti e azioni)
 menu;_s_navigatore;menu e tasti del navigatore
 tasti;_s_navigatore;tasti del navigatore
-navigatore;97_REGOLE@PROCESSO;navigatore a frecce
 profili;97_REGOLE@PROCESSO;profili di Windows Terminal
 consegna;97_REGOLE@PROCESSO;master di consegna
 master;99_PROG;master finale
@@ -43,6 +41,9 @@ lib;96_LIB;librerie di servizio
 dll;96_LIB;librerie e DLL esterne
 sqlite;_s_sqlite;database SQLite dei micro
 database;_s_sqlite;database SQLite dei micro
+crate;_s_crate_di_base;crate di base di tutti i progetti Rust
+crate di base;_s_crate_di_base;cosa fanno e come si usano
+oggetti;_s_crate_di_base;tabelle, form, menu: da quali crate si prendono
 egui;_s_egui;libreria egui_custom dei componenti grafici
 componenti;_s_egui;componenti grafici egui_custom
 interfaccia;_s_egui;interfaccia grafica (decisione D6)
@@ -119,3 +120,15 @@ archivi di compilazione;98_TARGET;build di Cargo (eseguibili e archivi di compil
 archivi a casa;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
 build solo a casa;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
 cargo build;98_TARGET;build di Cargo (eseguibili e archivi di compilazione): resta solo a casa, sul PC; non va su GitHub ne' negli zip, si rigenera con cargo build o dal navigatore R (regola 2.7)
+apri repository;_s_nomi@~elenco-repository;sinonimo di apri elenco repository (regola 4.6.11)
+apri ripository;_s_nomi@~elenco-repository;sinonimo di apri elenco repository (regola 4.6.11)
+repository html;_s_nomi@~elenco-repository;sinonimo di apri elenco repository (regola 4.6.11)
+repository.html;_s_nomi@~elenco-repository;sinonimo di apri elenco repository (regola 4.6.11)
+piano condominio;05_COND/GUIDA;piano del condominio, PROGETTO_COND.md (livello 05)
+piano condominio liv. 5;05_COND/GUIDA;piano del condominio, PROGETTO_COND.md (livello 05)
+piano liv. 5;05_COND/GUIDA;piano del condominio, PROGETTO_COND.md (livello 05)
+servizi utili;_s_servizi_utili;servizi di Windows da mantenere: a cosa servono
+swoosh;98_TARGET;SWOOSH: libera spazio in 98_TARGET, toglie i compilati vecchi e tiene quelli di debug, release, test e clippy, non tocca i sorgenti. comando: cargo swoosh (prova senza cancellare: cargo swoosh --dry-run), navigatore R 6 e R 5 (regola 2.7.5)
+cargo swoosh;98_TARGET;SWOOSH: libera spazio in 98_TARGET, toglie i compilati vecchi e tiene quelli di debug, release, test e clippy, non tocca i sorgenti. comando: cargo swoosh (prova senza cancellare: cargo swoosh --dry-run), navigatore R 6 e R 5 (regola 2.7.5)
+pulisci rust;98_TARGET;SWOOSH: libera spazio in 98_TARGET, toglie i compilati vecchi e tiene quelli di debug, release, test e clippy, non tocca i sorgenti. comando: cargo swoosh (prova senza cancellare: cargo swoosh --dry-run), navigatore R 6 e R 5 (regola 2.7.5)
+pulisce i compilati di rust;98_TARGET;SWOOSH: libera spazio in 98_TARGET, toglie i compilati vecchi e tiene quelli di debug, release, test e clippy, non tocca i sorgenti. comando: cargo swoosh (prova senza cancellare: cargo swoosh --dry-run), navigatore R 6 e R 5 (regola 2.7.5)
