@@ -149,8 +149,25 @@ const D = __DATI__;
     var fg = chiaro(n.c) ? '#1f2933' : '#fff';
     return '<div class="banner" style="background:' + n.c + ';color:' + fg + '"><h2>' + esc(n.t) + (n.stato ? '<span class="st">' + esc(n.stato) + '</span>' : '') + '</h2><div class="d">' + esc(n.d) + '</div></div>';
   }
+  // rimandi alle regole: "regola 2.5.9", "regole 2.1 e 2.2", "(2.5.9)" diventano collegamenti alla riga di REGOLE.md
+  function collegaRegole(dove) {
+    if (!D.regole || !dove) return;
+    var n = '\\d+\\.\\d+(?:\\.\\d+)?', frase = new RegExp('regol[ae]\\s+' + n + '(?:(?:\\s*[,-]\\s*|\\s+[ea]\\s+)' + n + ')*|\\(\\d+\\.\\d+\\.\\d+\\)', 'gi');
+    var giro = document.createTreeWalker(dove, NodeFilter.SHOW_TEXT), testi = [], t;
+    while ((t = giro.nextNode())) if (t.nodeValue.search(frase) >= 0 && !t.parentNode.closest('a, pre, code, script, textarea')) testi.push(t);
+    testi.forEach(function (t) {
+      var s = document.createElement('span');
+      s.innerHTML = esc(t.nodeValue).replace(frase, function (f) {
+        return f.replace(new RegExp(n, 'g'), function (k) {
+          return Object.prototype.hasOwnProperty.call(D.regole, k) ? '<a href="#97_REGOLE@REGOLE~' + D.regole[k] + '" title="apre la regola ' + k + '">' + k + '</a>' : k;
+        });
+      });
+      t.parentNode.replaceChild(s, t);
+    });
+  }
   function disegna() {
     disegnaPagina();
+    collegaRegole(document.getElementById('princ'));
     var s = corrente().sez, t = s && document.getElementById('h-' + s);
     if (t && t.scrollIntoView) {   // scorre fino al titolo della sezione e lo evidenzia per un momento
       t.scrollIntoView({ block: 'start' });

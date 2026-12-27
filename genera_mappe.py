@@ -96,7 +96,10 @@ def md(testo):
             while i < n and righe[i].strip().startswith('|'):
                 corpo.append(celle(righe[i])); i += 1
             h = '<table><thead><tr>%s</tr></thead><tbody>' % ''.join('<th>%s</th>' % inline(c) for c in testa)
-            for c in corpo: h += '<tr>%s</tr>' % ''.join('<td>%s</td>' % inline(x) for x in c)
+            for c in corpo:
+                # riga di una regola (k.m.n): ha un suo indirizzo, per i rimandi "regola 2.5.9" delle altre pagine (regola 2.8.9)
+                chi = ' id="h-r%s"' % c[0].replace('.', '-') if re.match(r'^\d+\.\d+\.\d+$', c[0]) else ''
+                h += '<tr%s>%s</tr>' % (chi, ''.join('<td>%s</td>' % inline(x) for x in c))
             out.append(h + '</tbody></table>'); continue
         m = re.match(r'^(#{1,6})\s+(.*)$', r)
         if m:
@@ -1418,9 +1421,17 @@ MODELLO = (CARTELLA_MP / 'modello_mappa.html').read_text(encoding='utf-8')
 if '__DATI__' not in MODELLO:
     log('ERRORE: modello_mappa.html senza segnaposto __DATI__'); sys.exit(2)
 
+def indirizzi_regole():
+    """{numero: sezione} di ogni regola (2.5) e di ogni sua riga (2.5.9): da qui la pagina fa i collegamenti (regola 2.8.9)."""
+    d = {n: slug(titolo) for n, _t, _s, cap, titolo in regole_numerate() if not cap}
+    for n in re.findall(r'^\| (\d+\.\d+\.\d+) \|', leggi(REGOLE_MD).replace('\r\n', '\n'), re.M):
+        d[n] = 'r' + n.replace('.', '-')
+    return d
+
 def scrivi(percorso, titolo, nodi_sel, menu, home_html, indice, servizi_sel):
     dati = {'titolo': titolo, 'generato': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'nodi': nodi_sel, 'menu': menu,
-            'servizi': servizi_sel, 'home': home_html, 'indice': indice}
+            'servizi': servizi_sel, 'home': home_html, 'indice': indice,
+            'regole': indirizzi_regole() if percorso == USCITA else {}}   # le regole stanno solo nella mappa generale
     js = json.dumps(dati, ensure_ascii=False).replace('</', '<\\/')
     percorso.write_text(MODELLO.replace('__DATI__', js), encoding='utf-8')
     log('scritto %s (%.0f KB)' % (percorso.relative_to(RADICE), percorso.stat().st_size / 1024))
