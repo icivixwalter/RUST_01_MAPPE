@@ -431,11 +431,25 @@ ATTIVITA_REPO = {'': 'Radice: regole, navigatore, script BAT, TODO e DONE', '01_
                  '03_CODICI': 'Catalogo dei codici e degli oggetti Access', '95_HASH': 'Impronta dei file, per controllare la copia in ufficio',
                  '99_PROG': 'Programma generale e consegna al cliente'}
 
+def repository_fuori():
+    """Repository delle path da lavorare fuori da RUST_PROJECT (utente, 2026-12-27): righe (N., path, attività, origin).
+    Si leggono dalla tabella `| N. | PATH |` di CLAUDE.md; conta solo una cartella con il suo .git e un origin."""
+    fuori = []
+    for r in re.findall(r'^\| (\d+) \| `([A-Za-z]:\\[^`]+)` \| (.*?) \| ', leggi(RADICE / 'CLAUDE.md'), re.M):
+        cartella = Path(r[1])
+        if cartella == RADICE or RADICE in cartella.parents:
+            continue
+        o = origin_di(cartella)   # con un percorso assoluto RADICE / cartella è la cartella stessa
+        if o:
+            fuori.append((int(r[0]), r[1], re.sub(r'\*\*|`', '', r[2].split('**In corso')[0]).strip().rstrip('.'), o))
+    return fuori
+
 def scrivi_repository_md():
     """Griglia delle repository su GitHub in REPOSITORY_GITHUB.md della radice (richiesta dell'utente, 2026-12-19; griglia
     dal 2026-12-24): NRO (il livello, 0 = radice), CODICE, HTTPS (origin letto dai .git), VISIBILITA, ATTIVITA. Un macro del
     catalogo senza .git compare come DA CREARE. File generato: si riscrive solo se cambia.
-    Restituisce le righe (nro, codice, cartella, nome, indirizzo, visibilità, attività)."""
+    In fondo le repository delle path fuori da RUST_PROJECT, con NRO = 100 + il numero della path.
+    Restituisce le righe (nro, codice, cartella, nome, indirizzo, visibilità, attività, path)."""
     macro = {r['Cartella']: r for r in righe_cat if not r['IdPadre']}
     righe = []
     for c in [''] + sorted(x.name for x in RADICE.iterdir() if x.is_dir()):
@@ -445,17 +459,20 @@ def scrivi_repository_md():
         nome = re.sub(r'\.git$', '', o.rstrip('/').split('/')[-1]) if o else nome_su_github(macro[c])
         righe.append((int(c[:2]) if c else 0, c[3:] if c else 'RADICE', c, nome, o or '',
                       'DA CREARE' if not o else 'PRIVATA' if nome in REPO_PRIVATE else 'pubblica',
-                      ATTIVITA_REPO.get(c) or macro[c]['NomeEsteso']))
+                      ATTIVITA_REPO.get(c) or macro[c]['NomeEsteso'], str(RADICE / c) if c else str(RADICE)))
+    for n, path, att, o in repository_fuori():
+        nome = re.sub(r'\.git$', '', o.rstrip('/').split('/')[-1])
+        righe.append((100 + n, Path(path).name, '', nome, o, 'PRIVATA' if nome in REPO_PRIVATE else 'pubblica', att, path))
     righe.sort()
     pagina = lambda o: re.sub(r'\.git$', '', o)
     testo = '\r\n'.join(['# REPOSITORY SU GITHUB', '',
         'File generato da `01_MAPPE\\genera_mappe.py` a ogni rigenerazione della mappa: non si modifica a mano.',
-        'NRO = numero del livello (0 = radice). Indirizzo di `origin` letto dai `.git` locali (regola 2.1 Git); clic = pagina su GitHub (le private solo con il proprio accesso).',
+        'NRO = numero del livello (0 = radice); da 101 in poi le path fuori da `RUST_PROJECT`, 100 + il numero di `/path_da_lavorare`. Indirizzo di `origin` letto dai `.git` locali (regola 2.1 Git); clic = pagina su GitHub (le private solo con il proprio accesso).',
         'Chiave di ricerca: **`apri elenco repository`**; in Sublime: `$Elenco$Repository`. Nel browser: mappa generale, SERVIZI > NOMI CERTI.',
         'codice----->$Repository$github_$Elenco$Repository_(questo è l\'elenco repository)', '',
-        '| NRO | CODICE | HTTPS | VISIBILITÀ | ATTIVITÀ |', '|---:|---|---|---|---|']
-        + ['| %d | %s | %s | %s | %s |' % (n, cod, '[%s](%s)' % (pagina(o), pagina(o)) if o else nome + ' (non ancora su GitHub)', vis, att)
-           for n, cod, _c, nome, o, vis, att in righe]
+        '| NRO | CODICE | HTTPS | VISIBILITÀ | ATTIVITÀ | PATH |', '|---:|---|---|---|---|---|']
+        + ['| %d | %s | %s | %s | %s | `%s` |' % (n, cod, '[%s](%s)' % (pagina(o), pagina(o)) if o else nome + ' (non ancora su GitHub)', vis, att, path)
+           for n, cod, _c, nome, o, vis, att, path in righe]
         + ['', '**Per aprire questa tabella:** `apri elenco repository` · `apri file .git` · `apri elenco file .git`', ''])
     f = RADICE / 'REPOSITORY_GITHUB.md'
     if not f.exists() or f.read_bytes().decode('utf-8') != testo:
@@ -1244,13 +1261,13 @@ def pagina_nomi_certi():
     h += ['</tbody></table>', '<p class="mut">I micro senza <code>.exe</code> sono librerie: si usano dentro <code>programma_generale.exe</code>.</p>',
           chiavi('apri elenco rust.exe', 'apri file rust.exe', 'apri elenco file rust.exe'),
           '<h2 id="h-elenco-repository">ELENCO DELLE REPOSITORY .git (GITHUB)</h2>',
-          '<p class="mut">NRO = numero del livello (0 = radice). Clic sull\'indirizzo = pagina su GitHub (le private solo con il proprio accesso); clic sul codice = il livello nella mappa. Stato locale e push nella pagina <a href="#_s_git">GIT E REPOSITORY</a>.</p>',
-          '<table><thead><tr><th>NRO</th><th>Codice</th><th>HTTPS</th><th>Visibilit&agrave;</th><th>Attivit&agrave; (in sintesi)</th></tr></thead><tbody>']
-    for n, cod, cartella, nome, o, vis, att in repo:
+          '<p class="mut">NRO = numero del livello (0 = radice); da 101 le path fuori da RUST_PROJECT. Clic sull\'indirizzo = pagina su GitHub (le private solo con il proprio accesso); clic sul codice = il livello nella mappa. Stato locale e push nella pagina <a href="#_s_git">GIT E REPOSITORY</a>.</p>',
+          '<table><thead><tr><th>NRO</th><th>Codice</th><th>HTTPS</th><th>Visibilit&agrave;</th><th>Attivit&agrave; (in sintesi)</th><th>Path</th></tr></thead><tbody>']
+    for n, cod, cartella, nome, o, vis, att, path in repo:
         url = o[:-4] if o.endswith('.git') else o
         link = ('<a href="%s" target="_blank" rel="noopener">%s</a>' % (html.escape(url), e(url))) if url.startswith('http') else '<code>%s</code> (non ancora su GitHub)' % e(nome)
         codice = '<a href="#%s"><b>%s</b></a>' % (cartella, e(cod)) if cartella in byid else '<b>%s</b>' % e(cod)
-        h.append('<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (n, codice, link, vis if vis == 'pubblica' else '<b>%s</b>' % vis, e(att)))
+        h.append('<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><code>%s</code></td></tr>' % (n, codice, link, vis if vis == 'pubblica' else '<b>%s</b>' % vis, e(att), e(path)))
     h += ['</tbody></table>', chiavi('apri elenco repository', 'apri file .git', 'apri elenco file .git')]
     # i sinonimi stanno in una pagina sola, SERVIZI › SINONIMI (utente, 2026-12-20): qui solo il rimando
     h += ['<h2 id="h-sinonimi">SINONIMI</h2>',
