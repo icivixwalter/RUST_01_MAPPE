@@ -18,7 +18,7 @@ from pathlib import Path
 RADICE = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True   # niente __pycache__ in BAT
 sys.path.insert(0, str(RADICE / 'BAT'))
-import TODO_ACCESI   # lettura delle scadenze, la stessa di /todo e del navigatore (regola 2.5.5)
+import TODO_ACCESI   # lettura delle scadenze, la stessa di /my_todo e del navigatore (regola 2.5.5)
 CARTELLA_MP = Path(__file__).resolve().parent
 USCITA = CARTELLA_MP / 'MAPPA_GENERALE.html'
 STAMP = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
@@ -467,7 +467,7 @@ def scrivi_repository_md():
     pagina = lambda o: re.sub(r'\.git$', '', o)
     testo = '\r\n'.join(['# REPOSITORY SU GITHUB', '',
         'File generato da `01_MAPPE\\genera_mappe.py` a ogni rigenerazione della mappa: non si modifica a mano.',
-        'NRO = numero del livello (0 = radice); da 101 in poi le path fuori da `RUST_PROJECT`, 100 + il numero di `/path_da_lavorare`. Indirizzo di `origin` letto dai `.git` locali (regola 2.1 Git); clic = pagina su GitHub (le private solo con il proprio accesso).',
+        'NRO = numero del livello (0 = radice); da 101 in poi le path fuori da `RUST_PROJECT`, 100 + il numero di `/my_path`. Indirizzo di `origin` letto dai `.git` locali (regola 2.1 Git); clic = pagina su GitHub (le private solo con il proprio accesso).',
         'Chiave di ricerca: **`apri elenco repository`**; in Sublime: `$Elenco$Repository`. Nel browser: mappa generale, SERVIZI > NOMI CERTI.',
         'codice----->$Repository$github_$Elenco$Repository_(questo è l\'elenco repository)', '',
         '| NRO | CODICE | HTTPS | VISIBILITÀ | ATTIVITÀ | PATH |', '|---:|---|---|---|---|---|']
