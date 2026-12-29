@@ -830,7 +830,7 @@ def scrivi_voci_md(principale, tutte, liberi, conferma_si, elenco_aiuti):
          'Ingresso unico: `NAVIGATORE_RUST.bat` nella cartella madre. Conferma `SI`: %s.' % ('attiva' if conferma_si else 'disattivata (`$ConfermaSI = $false`)'), '',
          '## Menu principale', '', '| Lettera | Menu |', '|---|---|']
     r += ['| `%s` | %s |' % (c(k), c(t)) for k, t, _ in principale]
-    r += ['', '## Tutte le voci', '', 'La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = azione a una lettera del menu principale; `L > cartella` = dentro una cartella del menu `L`.', '',
+    r += ['', '## Tutte le voci', '', 'La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = azione a una lettera del menu principale; `L > cartella` = dentro una cartella del menu `L`. Ogni voce lascia un log in `LOG\\NAVIGATORE` (regola 2.4.7); la colonna **Log** indica quello di dettaglio.', '',
           '| Voce | Cosa fa | Quando compare | File | Programmi | SI | Log |', '|---|---|---|---|---|---|---|']
     for perc, (k, t, cond, an) in tutte:
         r.append('| `%s` | %s | %s | %s | %s | %s | %s |' % (c(perc.replace('›', '>')), c(t), c(cond) or 'sempre', codici(an['file']),
