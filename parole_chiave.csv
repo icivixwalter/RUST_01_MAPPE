@@ -134,3 +134,5 @@ pulisci rust;98_TARGET;SWOOSH: libera spazio in 98_TARGET, toglie i compilati ve
 pulisce i compilati di rust;98_TARGET;SWOOSH: libera spazio in 98_TARGET, toglie i compilati vecchi e tiene quelli di debug, release, test e clippy, non tocca i sorgenti. comando: cargo swoosh (prova senza cancellare: cargo swoosh --dry-run), navigatore R 6 e R 5 (regola 2.7.5)
 path da lavorare;_s_claude@~path-da-lavorare-my-path;griglia delle cartelle su cui si lavora (/my_path)
 comandi personali;_s_claude@~comandi-personali-my-comandi;griglia dei comandi personali (/my_comandi)
+schema di lavoro;_s_schema;perché CLAUDE, REGOLE, TODO e DONE
+mappa progetti;_s_progetti;tutti i progetti con codice e cartella

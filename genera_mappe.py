@@ -879,6 +879,8 @@ def servizio_da_sezione(sid, titolo, desc, nome, inizio):
 # NOTA: il README personale (README_APPUNTI_PERSONALI.md) NON entra mai nella mappa.
 servizio_da_file('_s_todo', 'TODO', 'attività e idee da finire', 'TODO.md')
 servizio_da_file('_s_done', 'DONE', 'cosa è stato fatto', 'DONE.md')
+servizio_da_sezione('_s_schema', 'SCHEMA DI LAVORO', 'CLAUDE, REGOLE, TODO e DONE: a che cosa serve ciascuno e perché (regola 4.8)', '97_REGOLE/REGOLE.md', 'Schema di lavoro')
+servizio_da_sezione('_s_progetti', 'MAPPA DEI PROGETTI', 'tutti i progetti con codice, cartella e pagina (regola 4.7)', '97_REGOLE/REGOLE.md', 'Mappa dei progetti')
 servizi.append(('_s_claude', 'CLAUDE', 'regole di programmazione e tabella dei menu', pagina_claude()))
 servizi.append(('_s_navigatore', 'NAVIGATORE', 'specifiche dei menu del navigatore (tasti, azioni, condizioni)', pagina_navigatore()))
 servizi.append(('_s_git', 'GIT E REPOSITORY', 'repository RUST_..., commit e push collettivi o parziali, file hash, salvataggi', pagina_git()))
@@ -1453,15 +1455,16 @@ def scrivi(percorso, titolo, nodi_sel, menu, home_html, indice, servizi_sel):
     percorso.write_text(MODELLO.replace('__DATI__', js), encoding='utf-8')
     log('scritto %s (%.0f KB)' % (percorso.relative_to(RADICE), percorso.stat().st_size / 1024))
 
-def riquadro_principi():
-    """Sezione '## Principi' di CLAUDE.md della radice, in un riquadro in cima alla HOME."""
-    s = sezione_md('CLAUDE.md', 'Principi')
+def riquadro_sezione(nome, inizio, pagina):
+    """Una sezione di un .md in un riquadro della HOME: Principi di CLAUDE.md, Schema di lavoro di REGOLE.md (regola 4.8)."""
+    s = sezione_md(nome, inizio)
     if not s: return ''
     return ('<div style="border:1px solid var(--linea);border-left:5px solid var(--acc);background:var(--pan);border-radius:6px;padding:4px 18px;margin:0 0 16px">'
-            '<h2>%s</h2>%s<p class="mut">Dalla sezione Principi di <a href="#_s_claude">CLAUDE.md</a>: si modifica solo lì.</p></div>' % (html.escape(s[0]), md(s[1])))
+            '<h2>%s</h2>%s<p class="mut">Dalla sezione %s di <a href="#%s">%s</a>: si modifica solo lì.</p></div>' % (
+                html.escape(s[0]), md(s[1]), html.escape(inizio), pagina, nome.split('/')[-1]))
 
 def home_generale():
-    h = [riquadro_principi(),
+    h = [riquadro_sezione('97_REGOLE/REGOLE.md', 'Schema di lavoro', '_s_regole'), riquadro_sezione('CLAUDE.md', 'Principi', '_s_claude'),
          '<p>Mappa generale di <b>RUST_PROJECT</b>. A sinistra i progetti, in fondo i <b>SERVIZI</b>. In alto a sinistra la casella di ricerca: scrivi una parte di parola (<code>01</code>, <code>regole</code>, <code>claude</code>) e scegli.</p>',
          '<table><thead><tr><th>Menu</th><th>Descrizione</th></tr></thead><tbody>']
     for i in top_ids:
