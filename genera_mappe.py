@@ -894,6 +894,7 @@ DESCRIZIONI_SQLITE = {
     '05_COND_ESPORTAZIONI': 'Condominio: fotografie dei dati Access per il recupero (regola 6.3.7)',
     '05_COND': 'Condominio: soggetti, unità, titolarità, millesimi, preventivo, riparto, mastro',
     '08_LOTT': 'Lotto per il programma Rust: estrazioni, schedine, definizioni; delle combinazioni solo quelle con scelte o note',
+    '50_SQLI': 'Griglia dei TODO (/my_griglia): copia generata, si rifà a ogni apertura',
     'CASSAFORTE_10_PASS': 'Password: ogni voce tutta cifrata',
 }
 GH_AVVISO, GH_LIMITE = 50, 100   # MB per file: da 50 GitHub avvisa, oltre 100 rifiuta (regola 6.3.4)
