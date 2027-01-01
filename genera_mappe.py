@@ -891,6 +891,7 @@ servizi.append(('_s_idone', 'INDICE DONE', 'ultime cose fatte', indice_done()))
 # che cosa contiene ogni database SQLite: l'unica cosa scritta a mano della mappa dei database (un file nuovo senza descrizione è un avviso)
 DESCRIZIONI_SQLITE = {
     '04_CASA': 'Casa: rate TARI del micro Rust 04_TARI',
+    '05_COND_ESPORTAZIONI': 'Condominio: fotografie dei dati Access per il recupero (regola 6.3.7)',
     '05_COND': 'Condominio: soggetti, unità, titolarità, millesimi, preventivo, riparto, mastro',
     '08_LOTT': 'Lotto per il programma Rust: estrazioni, schedine, definizioni; delle combinazioni solo quelle con scelte o note',
     'CASSAFORTE_10_PASS': 'Password: ogni voce tutta cifrata',
